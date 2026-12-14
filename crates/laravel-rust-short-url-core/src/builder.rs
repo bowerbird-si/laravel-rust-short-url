@@ -212,6 +212,22 @@ impl ShortUrlBuilder {
         self
     }
 
+    /// Returns whether PHP's builder was given an explicit key or an explicit seed.
+    ///
+    /// An explicitly selected key must fail on a storage collision.
+    ///
+    /// ```
+    /// # use laravel_rust_short_url_core::{ShortUrlBuilder, ShortUrlConfig, ShortUrlError};
+    /// # fn main() -> Result<(), ShortUrlError> {
+    /// let builder = ShortUrlBuilder::new(ShortUrlConfig::default(), "https://example.test")?;
+    /// assert!(builder.generate_key_using(42).has_fixed_key());
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn has_fixed_key(&self) -> bool {
+        self.options.url_key.is_some() || self.options.seed.is_some()
+    }
+
     /// Builds validated attributes as in PHP's `Builder::toArray` and runs the pre-create callback.
     ///
     /// Check key availability and enforce uniqueness when persisting these attributes.

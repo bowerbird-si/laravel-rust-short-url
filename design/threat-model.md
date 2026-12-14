@@ -41,7 +41,11 @@ Access checks compare the visit count and activation window with the
 current time. The adapter must claim a single-use link atomically with a
 transaction or conditional write before issuing the redirect. Two requests
 can both pass a separate read and access check. Single-use accounting still
-applies when collection of visit details is disabled.
+applies when collection of visit details is disabled. SQLite acquires its
+writer lock before reading the link. PostgreSQL and MySQL lock the link
+until the visit commits. The visit event is dispatched after the outer
+transaction commits. Redirects for single-use or expiring links send
+`Cache-Control: private, no-store` so clients request access again.
 
 ## Visit privacy and input size
 

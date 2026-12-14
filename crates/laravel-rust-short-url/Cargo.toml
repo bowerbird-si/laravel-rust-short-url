@@ -5,7 +5,7 @@ documentation = "https://docs.rs/laravel-rust-short-url"
 readme = "README.md"
 keywords = ["laravel", "short-url", "ashallendesign"]
 categories = ["web-programming"]
-include = ["src/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+include = ["src/**", "database/**", "examples/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -14,7 +14,30 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+# Laravel for Rust 0.3 does not compile its database layer without a driver
+# (laravel/rust-framework#419), so this crate enables PostgreSQL by default.
+# With MySQL or SQLite, depend on it with `default-features = false` and your
+# driver feature.
+default = ["postgres"]
+postgres = ["laravel-rust/database-postgres"]
+mysql = ["laravel-rust/database-mysql"]
+sqlite = ["laravel-rust/database-sqlite"]
+
 [dependencies]
+laravel-rust = { workspace = true, features = ["database"] }
+laravel-rust-short-url-core.workspace = true
+framework-jiff = { package = "jiff", version = "1" }
+
+[dev-dependencies]
+laravel-rust = { workspace = true, features = ["database-sqlite"] }
+serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
+tempfile = "3.27"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 [lints]
 workspace = true

@@ -32,7 +32,7 @@ count = 85
 source = "self"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-14
 
 [[ability]]
@@ -40,6 +40,7 @@ id = "config.prefix"
 upstream = "short-url.prefix"
 status = "covered"
 tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::config_defaults_from_laravel",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
   "conformance/fixtures/config-defaults.json#config-default-prefix",
 ]
@@ -142,6 +143,7 @@ upstream = "Builder::destinationUrl"
 status = "covered"
 core = true
 tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::builder_cases_persist_through_laravel",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
   "crates/laravel-rust-short-url-core/tests/security.rs::rejects_unsafe_destinations_at_creation_and_redirect_time",
   "conformance/fixtures/builder.json#builder-defaults-https-enforced",
@@ -276,6 +278,7 @@ upstream = "Builder::toArray and attribute preparation in Builder::make"
 status = "covered"
 core = true
 tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::builder_cases_persist_through_laravel",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
   "conformance/fixtures/builder.json#builder-defaults-https-enforced",
 ]
@@ -285,6 +288,7 @@ id = "builder.duplicate_key"
 upstream = "Builder::checkKeyDoesNotExist"
 status = "covered"
 tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::builder_cases_persist_through_laravel",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
   "conformance/fixtures/builder.json#builder-error-duplicate-url-key",
 ]
@@ -427,92 +431,155 @@ tests = [
 [[ability]]
 id = "config.connection"
 upstream = "short-url.connection"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::named_and_default_connections",
+]
 
 [[ability]]
 id = "config.middleware"
 upstream = "short-url.middleware and Builder::middleware"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::route_middleware_runs",
+]
 
 [[ability]]
 id = "config.disable_default_route"
 upstream = "short-url.disable_default_route"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::default_route_can_be_disabled_and_manually_mounted",
+  "conformance/fixtures/config-defaults.json#config-default-disable-default-route",
+]
 
 [[ability]]
 id = "config.validate_config"
 upstream = "short-url.validate_config startup integration"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::boot_validates_only_when_enabled",
+  "conformance/fixtures/config-defaults.json#config-default-validate-config",
+]
 
 [[ability]]
 id = "config.user_agent_driver"
 upstream = "short-url.user_agent_driver"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::injected_user_agent_driver",
+]
 
 [[ability]]
 id = "config.url_key_generator"
 upstream = "short-url.url_key_generator"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::generator_retries_precheck_and_insert_conflicts",
+]
 
 [[ability]]
 id = "builder.routes"
 upstream = "Builder::routes"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::prefixes_mount_the_laravel_route",
+]
 
 [[ability]]
 id = "resolver.handle_visit"
 upstream = "Resolver::handleVisit"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::redirects_match_php_with_database_and_events",
+  "crates/laravel-rust-short-url/tests/adapter.rs::concurrent_single_use_redemption",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-single-use-first-then-404",
+]
 
 [[ability]]
 id = "resolver.event_dispatched"
 upstream = "ShortURLVisited dispatch"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::redirects_match_php_with_database_and_events",
+  "crates/laravel-rust-short-url/tests/adapter.rs::event_is_deferred_to_outer_commit_and_dropped_on_rollback",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-tracking-all-fields-with-ip-and-referer",
+]
 
 [[ability]]
 id = "controller.redirect"
 upstream = "ShortURLController::__invoke"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::redirects_match_php_with_database_and_events",
+  "crates/laravel-rust-short-url/tests/adapter.rs::rejects_tampered_destination_without_visit_or_event",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-basic-301",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-custom-status-302",
+]
 
 [[ability]]
 id = "controller.disable_default_route"
 upstream = "ShortURLProvider conditional route registration"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::default_route_can_be_disabled_and_manually_mounted",
+]
 
 [[ability]]
 id = "controller.custom_prefix"
 upstream = "ShortURLController custom redirect route prefix"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::prefixes_mount_the_laravel_route",
+]
 
 [[ability]]
 id = "model.short_url.find_by_key"
 upstream = "ShortURL::findByKey"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::model_queries_and_cascade",
+]
 
 [[ability]]
 id = "model.short_url.find_by_destination_url"
 upstream = "ShortURL::findByDestinationURL"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::model_queries_and_cascade",
+]
 
 [[ability]]
 id = "model.short_url.visits"
 upstream = "ShortURL::visits"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::model_queries_and_cascade",
+]
 
 [[ability]]
 id = "model.short_url_visit.short_url"
 upstream = "ShortURLVisit::shortURL"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::model_queries_and_cascade",
+]
 
 [[ability]]
 id = "database.migrations"
 upstream = "Migrations for short_urls and short_url_visits"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::migrations_register_and_enforce_schema",
+]
 
 [[ability]]
 id = "provider.registration"
 upstream = "ShortURLProvider registration, container bindings, and facade"
-status = "planned"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::provider_registers_services_routes_and_migrations",
+]
 
 [[ability]]
 id = "config.factories"
