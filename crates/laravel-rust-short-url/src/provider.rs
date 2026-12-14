@@ -101,7 +101,7 @@ impl ServiceProvider for ShortUrlServiceProvider {
 
     fn register(&self, app: &mut Registrar) {
         let mut config = self.settings(app.config());
-        config.middleware.extend(self.middleware_names.iter().cloned());
+        config.middleware.clone_from(&self.middleware_names);
         let app_url = app.config().app.url.clone();
         let migrate = app.config().section::<ShortUrlSettings>().migrations;
         let store = ShortUrlStore::new(&config);
@@ -133,6 +133,13 @@ impl ServiceProvider for ShortUrlServiceProvider {
 
     async fn boot(&self, app: &Container) -> laravel::Result<()> {
         let config = self.settings(app.config());
+        if config.middleware.iter().any(|name| !name.is_empty()) {
+            return Err(ShortUrlError::ConfigValidation {
+                field: "middleware".into(),
+                message: "Attach typed middleware with ShortUrlServiceProvider::with_middleware".into(),
+            }
+            .into());
+        }
         if config.validate_config {
             config.validate()?;
         }

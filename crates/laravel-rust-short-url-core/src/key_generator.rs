@@ -1,6 +1,10 @@
 //! Key generation corresponding to PHP's `UrlKeyGenerator` interface.
 
-use crate::{ShortUrlError, config::validate_key_settings, url::encode_url_key};
+use crate::{
+    ShortUrlError,
+    config::validate_key_settings,
+    url::{encode_url_key, validate_url_key},
+};
 
 /// PHP's `UrlKeyGenerator` contract with a distinct entry point for random keys.
 pub trait UrlKeyGenerator: Send + Sync {
@@ -57,6 +61,7 @@ fn random_key(alphabet: &[u8], length: usize) -> Result<String, ShortUrlError> {
             }
         }
     }
+    validate_url_key(&key)?;
     Ok(key)
 }
 
@@ -164,7 +169,11 @@ impl UrlKeyGenerator for HashidsKeyGenerator {
 
     fn generate_key_using(&self, seed: Option<u64>) -> Result<String, ShortUrlError> {
         match seed {
-            Some(seed) => Ok(self.encode(seed)),
+            Some(seed) => {
+                let key = self.encode(seed);
+                validate_url_key(&key)?;
+                Ok(key)
+            }
             None => self.generate_random(),
         }
     }

@@ -6,6 +6,12 @@ use crate::{
     user_agent::{DeviceType, UserAgentDriver},
 };
 
+/// Maximum byte length for stored visit IP, browser, and operating system fields.
+pub const MAX_VISIT_FIELD_BYTES: usize = 255;
+
+/// Maximum byte length for a recorded referer.
+pub const MAX_REFERER_BYTES: usize = 2048;
+
 /// A persisted PHP `ShortURL` record.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShortUrl {
@@ -43,6 +49,8 @@ pub struct ShortUrl {
     pub activated_at: Timestamp,
     /// Last instant when access is allowed, if set.
     pub deactivated_at: Option<Timestamp>,
+    /// Time the single-use link was redeemed, if recorded.
+    pub redeemed_at: Option<Timestamp>,
     /// Time the record was created.
     pub created_at: Timestamp,
     /// Time the record was last updated.
@@ -178,6 +186,7 @@ impl ShortUrl {
             track_device_type: attributes.track_device_type,
             activated_at: attributes.activated_at,
             deactivated_at: attributes.deactivated_at,
+            redeemed_at: None,
             created_at,
             updated_at,
         }
@@ -251,7 +260,7 @@ impl ShortUrlVisit {
 ///
 /// The adapter must claim a single-use link atomically before issuing a redirect.
 pub fn check_access(short_url: &ShortUrl, visit_count: u64, now: Timestamp) -> Result<(), ShortUrlError> {
-    if short_url.single_use && visit_count > 0 {
+    if short_url.single_use && (short_url.redeemed_at.is_some() || visit_count > 0) {
         return Err(ShortUrlError::SingleUseExhausted);
     }
     if now < short_url.activated_at {
@@ -286,14 +295,10 @@ pub fn build_visit(
     }
 
     if short_url.track_ip_address {
-        visit.ip_address.clone_from(&request.ip_address);
+        visit.ip_address = sanitize_visit_field(request.ip_address.clone(), MAX_VISIT_FIELD_BYTES);
     }
     if short_url.track_referer_url {
-        visit.referer_url = request
-            .referer_url
-            .as_ref()
-            .filter(|referer| referer.len() <= 2048 && !has_controls(referer))
-            .cloned();
+        visit.referer_url = sanitize_visit_field(request.referer_url.clone(), MAX_REFERER_BYTES);
     }
     if short_url.track_operating_system
         || short_url.track_operating_system_version
@@ -303,20 +308,25 @@ pub fn build_visit(
     {
         let parsed = ua_driver.parse(request.user_agent.as_deref());
         if short_url.track_operating_system {
-            visit.operating_system = parsed.operating_system;
+            visit.operating_system = sanitize_visit_field(parsed.operating_system, MAX_VISIT_FIELD_BYTES);
         }
         if short_url.track_operating_system_version {
-            visit.operating_system_version = parsed.operating_system_version;
+            visit.operating_system_version =
+                sanitize_visit_field(parsed.operating_system_version, MAX_VISIT_FIELD_BYTES);
         }
         if short_url.track_browser {
-            visit.browser = parsed.browser;
+            visit.browser = sanitize_visit_field(parsed.browser, MAX_VISIT_FIELD_BYTES);
         }
         if short_url.track_browser_version {
-            visit.browser_version = parsed.browser_version;
+            visit.browser_version = sanitize_visit_field(parsed.browser_version, MAX_VISIT_FIELD_BYTES);
         }
         if short_url.track_device_type {
             visit.device_type = parsed.device_type;
         }
     }
     visit
+}
+
+fn sanitize_visit_field(value: Option<String>, max_bytes: usize) -> Option<String> {
+    value.filter(|field| !field.is_empty() && field.len() <= max_bytes && !has_controls(field))
 }

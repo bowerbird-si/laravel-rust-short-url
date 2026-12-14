@@ -132,7 +132,11 @@ pub fn forward_query_params(
         .map_or((destination.as_str(), ""), |(head, _)| {
             (head, &destination[head.len()..])
         });
-    let separator = if original.query().is_some() { '&' } else { '?' };
+    let separator = match original.query() {
+        Some("") => "",
+        Some(_) => "&",
+        None => "?",
+    };
     let result = validate_redirect_destination(&format!("{head}{separator}{encoded}{fragment}"))?;
     let parsed = Url::parse(&result).map_err(|error| invalid(error.to_string()))?;
     if (
@@ -189,9 +193,9 @@ pub(crate) fn validate_encoded_key(key: &str) -> Result<(), ShortUrlError> {
     Ok(())
 }
 
-/// Accepts the same 3xx range as PHP's `Builder::redirectStatusCode`.
+/// Validates PHP's `Builder::redirectStatusCode` input against the supported HTTP redirects.
 pub fn validate_redirect_status_code(code: i32) -> Result<u16, ShortUrlError> {
-    if (300..=399).contains(&code) {
+    if matches!(code, 301 | 302 | 303 | 307 | 308) {
         return u16::try_from(code).map_err(|_| ShortUrlError::InvalidRedirectStatusCode { code });
     }
     Err(ShortUrlError::InvalidRedirectStatusCode { code })

@@ -2,7 +2,7 @@
 
 Rust port of [`ashallendesign/short-url`](https://github.com/ash-jc-allen/short-url): short URLs with database storage, redirects, visit tracking, and query forwarding for Laravel for Rust.
 
-It validates HTTP and HTTPS destinations, generates keys from system entropy with collision retries, enforces single-use links and activation windows atomically, records opt-in visit metadata, and ships a framework-free core crate (`laravel-rust-short-url-core`) alongside the Laravel adapter (`laravel-rust-short-url`).
+It validates HTTP and HTTPS destinations, generates keys from system entropy with collision retries, enforces single-use links and activation windows atomically, records configurable visit metadata (enabled by default with global and per-field switches), and ships a framework-free core crate (`laravel-rust-short-url-core`) alongside the Laravel adapter (`laravel-rust-short-url`).
 
 | If you want to… | Read |
 | --- | --- |

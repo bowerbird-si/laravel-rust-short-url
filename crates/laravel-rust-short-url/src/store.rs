@@ -58,7 +58,7 @@ impl ShortUrlStore {
         };
 
         for _ in 0..attempts {
-            let attributes = builder.to_attributes(now)?;
+            let attributes = builder.build_for_create(now)?;
             if links(&connection)
                 .filter(col("url_key").eq(&attributes.url_key))
                 .exists()
@@ -153,38 +153,74 @@ impl ShortUrlStore {
 
     /// Apply PHP's resolver access rules and atomically record the visit.
     ///
-    /// A single-use claim and its visit row commit together. Visit listeners run after the
-    /// outermost transaction commits. The returned string is the validated redirect target.
+    /// The clock is sampled inside each attempt, after locking a single-use link. The
+    /// claim and visit row commit together, and listeners run after the outermost commit.
+    /// The returned string is the validated redirect target.
     pub async fn record_visit_and_claim(
         &self,
         key: &str,
         request: &VisitRequest,
         ua_driver: &dyn UserAgentDriver,
-        now: Timestamp,
+    ) -> Result<(ShortUrl, ShortUrlVisit, String), ShortUrlError> {
+        self.record_visit_with_clock(key, request, ua_driver, now).await
+    }
+
+    /// Apply PHP's resolver access rules at a fixed time, including on transaction retries.
+    pub async fn record_visit_and_claim_at(
+        &self,
+        key: &str,
+        request: &VisitRequest,
+        ua_driver: &dyn UserAgentDriver,
+        fixed_now: Timestamp,
+    ) -> Result<(ShortUrl, ShortUrlVisit, String), ShortUrlError> {
+        self.record_visit_with_clock(key, request, ua_driver, || Ok(fixed_now))
+            .await
+    }
+
+    async fn record_visit_with_clock(
+        &self,
+        key: &str,
+        request: &VisitRequest,
+        ua_driver: &dyn UserAgentDriver,
+        clock: impl Fn() -> laravel::Result<Timestamp>,
     ) -> Result<(ShortUrl, ShortUrlVisit, String), ShortUrlError> {
         let connection = self.connection().map_err(store_error)?;
+        let link_query = links(&connection).filter(col("url_key").eq(key));
+        // Read the mode before starting the transaction so a single-use attempt can
+        // take SQLite's writer lock without first creating a deferred read snapshot.
+        let single_use = link_query
+            .clone()
+            .select(["single_use"])
+            .first::<bool>()
+            .await
+            .map_err(store_error)?
+            .ok_or(ShortUrlError::NotFound)?;
+        let clock = &clock;
         connection
             .transaction_with_attempts(3, async |tx| {
-                let link_query = links(&connection).filter(col("url_key").eq(key));
-                // The first write acquires SQLite's writer lock without a read-to-write upgrade.
-                // It also creates a row version in PostgreSQL so a stale repeatable-read transaction
-                // must retry. The stored timestamp stays unchanged.
-                link_query
-                    .update(values! { "updated_at": col("updated_at") })
-                    .await?;
-
-                let UrlRow(short_url) = link_query
-                    .lock_for_update()
-                    .first::<UrlRow>()
-                    .await?
-                    .ok_or(ShortUrlError::NotFound)?;
+                let UrlRow(mut short_url) = if single_use {
+                    lock_link(&link_query).await?
+                } else {
+                    let row = link_query
+                        .first::<UrlRow>()
+                        .await?
+                        .ok_or(ShortUrlError::NotFound)?;
+                    if row.0.single_use {
+                        // The stored mode changed after the preliminary read.
+                        lock_link(&link_query).await?
+                    } else {
+                        row
+                    }
+                };
+                let now = clock()?;
                 let target = if short_url.forward_query_params {
                     forward_query_params(&short_url.destination_url, request.query_string.as_deref())?
                 } else {
                     validate_redirect_destination(&short_url.destination_url)?
                 };
                 validate_redirect_status_code(i32::from(short_url.redirect_status_code))?;
-                let redeemed = short_url.single_use
+                let has_legacy_visit = short_url.single_use
+                    && short_url.redeemed_at.is_none()
                     && visits(&connection)
                         .filter(col("short_url_id").eq(short_url.id))
                         .select(["id"])
@@ -192,7 +228,17 @@ impl ShortUrlStore {
                         .first::<i64>()
                         .await?
                         .is_some();
-                check_access(&short_url, u64::from(redeemed), now)?;
+                check_access(&short_url, u64::from(has_legacy_visit), now)?;
+                if short_url.single_use {
+                    let claimed = links(&connection)
+                        .filter(col("id").eq(short_url.id))
+                        .filter(col("redeemed_at").is_null())
+                        .update(values! { "redeemed_at": now })
+                        .await?;
+                    if claimed != 1 {
+                        return Err(ShortUrlError::SingleUseExhausted.into());
+                    }
+                }
 
                 let attributes = build_visit(&short_url, request, ua_driver, now);
                 let id = visits(&connection)
@@ -203,6 +249,9 @@ impl ShortUrlStore {
                     .first::<VisitRow>()
                     .await?
                     .ok_or_else(|| laravel::Error::msg("Inserted short URL visit is missing"))?;
+                if short_url.single_use {
+                    short_url.redeemed_at = Some(short_url_visit.visited_at);
+                }
                 let event = ShortUrlVisited {
                     short_url: short_url.clone(),
                     short_url_visit: short_url_visit.clone(),
@@ -219,6 +268,21 @@ impl ShortUrlStore {
             .await
             .map_err(store_error)
     }
+}
+
+async fn lock_link(link: &Builder) -> laravel::Result<UrlRow> {
+    // A write first takes SQLite's writer lock. In PostgreSQL it also orders concurrent
+    // writers under repeatable read. MySQL may report zero changed rows for the no-op.
+    link.clone()
+        .filter(col("single_use").eq(true))
+        .filter(col("redeemed_at").is_null())
+        .update(values! { "updated_at": col("updated_at") })
+        .await?;
+    link.clone()
+        .lock_for_update()
+        .first::<UrlRow>()
+        .await?
+        .ok_or_else(|| ShortUrlError::NotFound.into())
 }
 
 fn links(connection: &Connection) -> Builder {

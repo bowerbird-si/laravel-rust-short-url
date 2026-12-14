@@ -3,8 +3,9 @@
 use std::{collections::HashSet, sync::Arc};
 
 use laravel_rust_short_url_core::{
-    CsprngKeyGenerator, DefaultUserAgentDriver, NewShortUrl, ShortUrl, ShortUrlBuilder, ShortUrlConfig,
-    ShortUrlError, Timestamp, UrlKeyGenerator, VisitRequest,
+    CsprngKeyGenerator, DefaultUserAgentDriver, HashidsKeyGenerator, NewShortUrl, ParsedUserAgent, ShortUrl,
+    ShortUrlBuilder, ShortUrlConfig, ShortUrlError, Timestamp, UrlKeyGenerator, UserAgentDriver,
+    VisitRequest,
     key_generator::generate_unique_key,
     models::{build_visit, check_access},
     url::{
@@ -171,9 +172,10 @@ fn key_encoding_and_status_boundaries() -> Result<(), ShortUrlError> {
             "{key:?}"
         );
     }
-    assert_eq!(validate_redirect_status_code(300)?, 300);
-    assert_eq!(validate_redirect_status_code(399)?, 399);
-    for code in [i32::MIN, 299, 400, i32::MAX] {
+    for code in [301_u16, 302, 303, 307, 308] {
+        assert_eq!(validate_redirect_status_code(i32::from(code))?, code);
+    }
+    for code in [i32::MIN, -100, 299, 300, 304, 305, 306, 399, 400, i32::MAX] {
         assert!(
             matches!(validate_redirect_status_code(code), Err(ShortUrlError::InvalidRedirectStatusCode { code: actual }) if actual == code)
         );
@@ -230,14 +232,15 @@ fn callback_output_is_revalidated() -> Result<(), ShortUrlError> {
         |record| record.url_key = "%2E%2E".into(),
     ];
     for callback in callbacks {
-        assert!(
-            builder()?
-                .destination_url("https://example.com")
-                .url_key("first")
-                .before_create(callback)
-                .to_attributes(now())
-                .is_err()
-        );
+        let builder = builder()?
+            .destination_url("https://example.com")
+            .url_key("first")
+            .before_create(callback);
+        let attributes = builder.to_attributes(now())?;
+        assert_eq!(attributes.url_key, "first");
+        assert_eq!(attributes.destination_url, "https://example.com");
+        assert_eq!(attributes.redirect_status_code, 301);
+        assert!(builder.build_for_create(now()).is_err());
     }
     let link = builder()?
         .destination_url("https://example.com")
@@ -246,7 +249,7 @@ fn callback_output_is_revalidated() -> Result<(), ShortUrlError> {
             link.url_key = "new+key".into();
             link.destination_url = "http://example.com/revised".into();
         })
-        .to_attributes(now())?;
+        .build_for_create(now())?;
     assert_eq!(link.default_short_url, "https://example.test/short/new+key");
     assert_eq!(link.destination_url, "https://example.com/revised");
     Ok(())
@@ -287,7 +290,8 @@ fn builder_overrides_and_reset() -> Result<(), ShortUrlError> {
     let link = builder.to_attributes(now())?;
     assert_eq!(link.url_key, "fixed-42");
     assert!(link.single_use && link.forward_query_params && link.track_visits);
-    assert!(!link.track_operating_system_version && !link.track_browser);
+    assert!(!link.track_operating_system_version && link.track_browser);
+    assert!(!builder.build_for_create(now())?.track_browser);
     assert_eq!(builder.prefix().as_deref(), Some("short"));
     assert_eq!(builder.middleware(), ["example-middleware"]);
     builder.reset_options();
@@ -331,6 +335,102 @@ fn ip_requires_both_flags_and_referers_are_bounded() -> Result<(), ShortUrlError
             ));
             request.referer_url = Some(format!("https://example.test/{}", "a".repeat(2048)));
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn forwarding_into_an_empty_query_uses_the_existing_separator() -> Result<(), ShortUrlError> {
+    assert_eq!(
+        forward_query_params("https://example.com/page?", Some("a=1"))?,
+        "https://example.com/page?a=1"
+    );
+    assert_eq!(
+        forward_query_params("https://example.com/page?keep=?", Some("a=1"))?,
+        "https://example.com/page?keep=?&a=1"
+    );
+    Ok(())
+}
+
+#[test]
+fn generated_keys_fit_after_form_encoding() -> Result<(), ShortUrlError> {
+    let mut config = ShortUrlConfig::default();
+    config.key_length = 255;
+    config.validate()?;
+    config.key_length = 256;
+    assert!(
+        matches!(config.validate(), Err(ShortUrlError::ConfigValidation { field, .. }) if field == "key_length")
+    );
+
+    config.alphabet.push('~');
+    config.key_length = 85;
+    config.validate()?;
+    let random = CsprngKeyGenerator::new(&config.key_salt, 85, &config.alphabet)?;
+    let hashids = HashidsKeyGenerator::new(&config.key_salt, 85, &config.alphabet)?;
+    for seed in [None, Some(0), Some(u64::MAX)] {
+        for generator in [&random as &dyn UrlKeyGenerator, &hashids] {
+            let raw = generator.generate_key_using(seed)?;
+            assert_eq!(raw.len(), 85);
+            assert!(encode_url_key(&raw)?.len() <= 255);
+        }
+    }
+    assert_eq!(random.generate_key_using(Some(0))?, hashids.encode(0));
+    config.key_length = 86;
+    assert!(
+        matches!(config.validate(), Err(ShortUrlError::ConfigValidation { field, .. }) if field == "key_length")
+    );
+    assert_eq!(encode_url_key(&"~".repeat(85))?.len(), 255);
+    assert!(encode_url_key(&"~".repeat(86)).is_err());
+    Ok(())
+}
+
+struct EchoUserAgent;
+
+impl UserAgentDriver for EchoUserAgent {
+    fn parse(&self, user_agent: Option<&str>) -> ParsedUserAgent {
+        let field = user_agent.map(str::to_owned);
+        let mut parsed = ParsedUserAgent::default();
+        parsed.operating_system = field.clone();
+        parsed.operating_system_version = field.clone();
+        parsed.browser = field.clone();
+        parsed.browser_version = field;
+        parsed
+    }
+}
+
+#[test]
+fn visit_field_bounds_apply_to_both_user_agent_drivers() -> Result<(), ShortUrlError> {
+    let attributes = builder()?
+        .destination_url("https://example.com")
+        .to_attributes(now())?;
+    let link = ShortUrl::from_attributes(1, attributes, now(), now());
+    let mut request = VisitRequest::default();
+    for (field, stored) in [
+        ("é".repeat(127) + "a", true),
+        ("é".repeat(128), false),
+        (String::new(), false),
+        ("example\u{7f}".into(), false),
+    ] {
+        request.ip_address = Some(field.clone());
+        request.user_agent = Some(field.clone());
+        let visit = build_visit(&link, &request, &EchoUserAgent, now());
+        for actual in [
+            visit.ip_address,
+            visit.operating_system,
+            visit.operating_system_version,
+            visit.browser,
+            visit.browser_version,
+        ] {
+            assert_eq!(actual.as_deref(), stored.then_some(field.as_str()));
+        }
+    }
+    for length in [255, 256] {
+        let version = "1".repeat(length);
+        request.user_agent = Some(format!("Mozilla/5.0 (Android {version}) Chrome/{version}"));
+        let visit = build_visit(&link, &request, &DefaultUserAgentDriver, now());
+        let expected = (length == 255).then_some(version.as_str());
+        assert_eq!(visit.operating_system_version.as_deref(), expected);
+        assert_eq!(visit.browser_version.as_deref(), expected);
     }
     Ok(())
 }

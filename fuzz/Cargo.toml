@@ -32,3 +32,10 @@ path = "fuzz_targets/parse_user_agent.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "encode_url_key"
+path = "fuzz_targets/encode_url_key.rs"
+test = false
+doc = false
+bench = false

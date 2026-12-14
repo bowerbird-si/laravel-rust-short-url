@@ -70,11 +70,20 @@ pub async fn create_link() -> laravel::Result<ShortUrl> {
 
 ## Deliberate differences from PHP
 
-The three `diverged` rows in [`parity.toml`](../parity.toml) are:
-
-1. **Factories (`config.factories`):** Rust does not use PHP Eloquent factory class-string maps. Construct `ShortUrl`, `NewShortUrl`, `ShortUrlVisit`, or `NewShortUrlVisit` directly in Rust tests or through `ShortUrlService::builder()`.
-2. **Allowed URL schemes (`config.allowed_url_schemes`):** Destinations are restricted to validated absolute `http://` and `https://` URLs with a host, no embedded credentials, and no control bytes. Non-HTTP(S) schemes such as custom deep-link schemes are rejected both in configuration and at link creation.
-3. **Default key generation (`key_generator.default`):** Unseeded keys are generated with an OS CSPRNG (`getrandom`) using rejection sampling over the configured alphabet with bounded collision retries (both pre-check and unique-constraint retry). Deterministic Hashids encoding remains available whenever you pass an explicit seed via `generate_key_using(seed)` or install `HashidsKeyGenerator`.
+| Ability | Rust behavior |
+| --- | --- |
+| `config.factories` | Construct typed records in tests or use `ShortUrlService::builder()`. |
+| `config.allowed_url_schemes` | Configure only HTTP and HTTPS. Destinations require an absolute URL with a host and reject credentials and control bytes. |
+| `key_generator.default` | Unseeded keys use the operating system CSPRNG and bounded collision retries at lookup and insertion. |
+| `key_generator.seed_zero` | An explicit seed of zero is encoded with Hashids. Omit the seed to generate a random key. Non-zero seeds match the pinned Hashids fixtures. |
+| `builder.redirect_status_code` | Use `301`, `302`, `303`, `307`, or `308`. The allowlist applies during creation, after callbacks, and on redirect. |
+| `controller.forward_query_params` | Forwarded form pairs preserve their order, repeated names, and supplied array indexes, and are appended before the destination fragment. Review how your destination handles repeated names. |
+| `user_agent.parse` | The default parser uses bounded token matching for common browsers, operating systems, and bots. Register a custom `UserAgentDriver` to cover more clients. |
+| `config.middleware` | Attach typed middleware through `ShortUrlServiceProvider::with_middleware`. Unattached names in `ShortUrlConfig.middleware` cause boot to fail. |
+| `controller.head_method` | Use GET to follow a link. HEAD returns `405 Method Not Allowed` without creating a visit or consuming a single-use link. |
+| `exceptions.contract` | Match typed, non-exhaustive `ShortUrlError` variants. |
+| `provider.publishing` | Register migrations with `ShortUrlServiceProvider` or `migrations()`. Configure `ShortUrlSettings` with `SHORT_URL_*` environment variables. |
+| `resolver.single_use_redemption` | Keep `short_urls.redeemed_at` when importing links or pruning visit history. A stored redemption timestamp keeps the link exhausted. |
 
 ## Practical migration notes
 
@@ -82,6 +91,6 @@ The three `diverged` rows in [`parity.toml`](../parity.toml) are:
 - **Root-level redirect routes:** Set `SHORT_URL_PREFIX=/` or `SHORT_URL_PREFIX=none` (or `config.prefix = None`) to register `/{shortURLKey}` without a prefix.
 - **Database feature selection:** The adapter enables `postgres` by default. For SQLite or MySQL, set `default-features = false` and enable `sqlite` or `mysql`.
 - **HTTPS upgrade scope:** When `enforce_https` or `secure(true)` is active, only the destination URL's own scheme is upgraded from `http` to `https`; `http://` text inside query parameters is left intact.
-- **Fragment preservation:** When `forward_query_params` is enabled on a destination with a `#fragment`, forwarded query pairs are inserted before `#fragment`.
-- **Callback re-validation:** Attributes modified inside `before_create` are re-validated (destination URL, redirect status code, and encoded key) before saving.
+- **Callbacks:** `to_attributes()` prepares attributes without invoking `before_create`. `make().await` invokes the callback and revalidates changes before saving.
+- **Existing schemas:** Ensure `default_short_url` is text and `redeemed_at` is a nullable timestamp before switching an existing database to the Rust adapter. Populate `redeemed_at` from existing visits for previously used single-use links before pruning that history.
 - **Route identity:** Laravel for Rust identifies routes by handler function (`handle_redirect`) rather than PHP's string name `short-url.invoke`.

@@ -228,7 +228,7 @@ impl ShortUrlBuilder {
         self.options.url_key.is_some() || self.options.seed.is_some()
     }
 
-    /// Builds validated attributes as in PHP's `Builder::toArray` and runs the pre-create callback.
+    /// Builds validated attributes as in PHP's `Builder::toArray`.
     ///
     /// Check key availability and enforce uniqueness when persisting these attributes.
     pub fn to_attributes(&self, now: Timestamp) -> Result<NewShortUrl, ShortUrlError> {
@@ -257,7 +257,7 @@ impl ShortUrlBuilder {
         let default_short_url =
             build_default_short_url(&self.base_url, self.config.prefix.as_deref(), &url_key);
         let tracking = &self.config.tracking;
-        let mut attributes = NewShortUrl {
+        Ok(NewShortUrl {
             destination_url,
             default_short_url,
             url_key,
@@ -282,8 +282,13 @@ impl ShortUrlBuilder {
             track_device_type: options.track_device_type.unwrap_or(tracking.fields.device_type),
             activated_at,
             deactivated_at: options.deactivate_at,
-        };
-        if let Some(callback) = &options.before_create {
+        })
+    }
+
+    /// Builds the attributes for PHP's `Builder::make` and validates any changes from `before_create`.
+    pub fn build_for_create(&self, now: Timestamp) -> Result<NewShortUrl, ShortUrlError> {
+        let mut attributes = self.to_attributes(now)?;
+        if let Some(callback) = &self.options.before_create {
             let original_destination = attributes.destination_url.clone();
             let original_key = attributes.url_key.clone();
             let original_short_url = attributes.default_short_url.clone();
@@ -294,7 +299,7 @@ impl ShortUrlBuilder {
                 validate_destination_url(
                     &attributes.destination_url,
                     &self.config.allowed_url_schemes,
-                    secure,
+                    self.options.secure.unwrap_or(self.config.enforce_https),
                 )?
             };
             validate_redirect_status_code(i32::from(attributes.redirect_status_code))?;

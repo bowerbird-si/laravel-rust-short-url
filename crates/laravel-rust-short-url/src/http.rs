@@ -1,6 +1,6 @@
 use laravel::container::{Inject, Registrar};
+use laravel::http::MiddlewareGroup;
 use laravel::http::{IntoResponse, Method, Redirect, Request, Response, StatusCode};
-use laravel::{abort, http::MiddlewareGroup};
 use laravel_rust_short_url_core::config::route_path;
 
 use crate::{ShortUrlError, ShortUrlResolver, VisitRequest};
@@ -46,11 +46,13 @@ pub async fn handle_redirect(
     }
     // The router decodes its parameter. Storage uses the canonical form-encoded path segment
     // produced by the builder, including '+' for spaces and '%2B' for literal plus signs.
-    let key = request
+    let Some(key) = request
         .route("shortURLKey")
         .and_then(|_| request.uri().path().rsplit('/').next())
         .filter(|key| !key.is_empty())
-        .ok_or_else(|| abort(404))?;
+    else {
+        return Ok(not_found());
+    };
     let mut visit = VisitRequest::default();
     visit.query_string = request.uri().query().map(str::to_owned);
     visit.ip_address = Some(request.ip().to_string());
@@ -73,7 +75,11 @@ pub async fn handle_redirect(
             | ShortUrlError::InvalidDestinationUrl { .. }
             | ShortUrlError::DisallowedScheme { .. }
             | ShortUrlError::InvalidRedirectStatusCode { .. },
-        ) => Ok((StatusCode::NOT_FOUND, [("cache-control", "private, no-store")]).into_response()),
+        ) => Ok(not_found()),
         Err(error) => Err(error.into()),
     }
+}
+
+fn not_found() -> Response {
+    (StatusCode::NOT_FOUND, [("cache-control", "private, no-store")]).into_response()
 }

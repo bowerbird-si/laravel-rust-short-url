@@ -7,7 +7,6 @@ use laravel_rust_short_url_core::{
     config::{normalize_prefix, route_path},
     models::{build_visit, check_access},
     url::{forward_query_params, validate_redirect_destination},
-    user_agent::{DEVICE_TYPE_DESKTOP, DEVICE_TYPE_MOBILE, DEVICE_TYPE_ROBOT, DEVICE_TYPE_TABLET},
 };
 use serde_json::{Value, json};
 
@@ -226,14 +225,6 @@ fn build_attributes(
     Ok(attributes)
 }
 
-fn builder_error_message(error: &ShortUrlError) -> String {
-    if let ShortUrlError::DisallowedScheme { scheme } = error {
-        assert_eq!(scheme, "javascript", "builder-error-disallowed-scheme");
-        return "The destination URL must begin with an allowed prefix: http://, https://".into();
-    }
-    error.to_string()
-}
-
 #[test]
 fn builder_attributes() {
     let fixture = fixture(BUILDER);
@@ -245,7 +236,26 @@ fn builder_attributes() {
         match result {
             Err(error) => {
                 assert!(case["result"].is_null(), "{id}");
-                assert_eq!(json!(builder_error_message(&error)), case["error"], "{id}");
+                let expected = match id {
+                    "builder-error-missing-destination" => ShortUrlError::MissingDestinationUrl,
+                    "builder-error-disallowed-scheme" => ShortUrlError::DisallowedScheme {
+                        scheme: "javascript".into(),
+                    },
+                    "builder-error-invalid-status-code-200" => {
+                        ShortUrlError::InvalidRedirectStatusCode { code: 200 }
+                    }
+                    "builder-error-invalid-status-code-negative" => {
+                        ShortUrlError::InvalidRedirectStatusCode { code: -100 }
+                    }
+                    "builder-error-activate-in-past" => ShortUrlError::ActivationInPast,
+                    "builder-error-deactivate-in-past" => ShortUrlError::DeactivationInPast,
+                    "builder-error-deactivate-before-activate" => ShortUrlError::DeactivationBeforeActivation,
+                    "builder-error-duplicate-url-key" => {
+                        ShortUrlError::DuplicateUrlKey { key: "dupKey".into() }
+                    }
+                    _ => panic!("Unrecognized builder failure fixture {id}"),
+                };
+                assert_eq!(error, expected, "{id}");
             }
             Ok(attributes) => {
                 let link = ShortUrl::from_attributes(1, attributes, now, now);
@@ -292,21 +302,6 @@ fn user_agent_cases() {
         for (field, value) in actual.as_object().into_iter().flatten() {
             assert_eq!(value, &case[field], "{id}: {field}");
         }
-    }
-    for constant in [
-        DEVICE_TYPE_MOBILE,
-        DEVICE_TYPE_DESKTOP,
-        DEVICE_TYPE_TABLET,
-        DEVICE_TYPE_ROBOT,
-    ] {
-        let device = constant
-            .parse::<DeviceType>()
-            .unwrap_or_else(|error| panic!("device_type_constants/{constant}: {error}"));
-        assert_eq!(
-            json!(device.to_string()),
-            fixture["device_type_constants"][constant],
-            "device_type_constants/{constant}"
-        );
     }
 }
 

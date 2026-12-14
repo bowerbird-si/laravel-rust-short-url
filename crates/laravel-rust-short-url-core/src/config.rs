@@ -10,7 +10,7 @@ pub struct ShortUrlConfig {
     pub prefix: Option<String>,
     /// PHP's `connection` storage setting.
     pub connection: Option<String>,
-    /// PHP's `middleware` settings for the redirect route.
+    /// Names of the typed middleware attached to the redirect route.
     pub middleware: Vec<String>,
     /// PHP's `disable_default_route` setting.
     pub disable_default_route: bool,
@@ -124,10 +124,11 @@ pub(crate) fn validate_key_settings(length: usize, salt: &str, alphabet: &str) -
             "The short-url.key_length field must be at least 3.",
         ));
     }
-    if length > 255 {
+    let encoded_bytes_per_symbol = if alphabet.contains('~') { 3 } else { 1 };
+    if length.saturating_mul(encoded_bytes_per_symbol) > 255 {
         return Err(config_error(
             "key_length",
-            "The key length exceeds the 255-byte storage limit.",
+            "The encoded key can exceed the 255-byte storage limit.",
         ));
     }
     if salt.trim().is_empty() {

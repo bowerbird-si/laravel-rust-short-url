@@ -156,6 +156,7 @@ id = "builder.single_use"
 upstream = "Builder::singleUse"
 status = "covered"
 tests = [
+  "crates/laravel-rust-short-url-core/tests/security.rs::key_encoding_and_status_boundaries",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
   "conformance/fixtures/builder.json#builder-single-use-and-status-302",
 ]
@@ -223,8 +224,10 @@ tests = [
 [[ability]]
 id = "builder.redirect_status_code"
 upstream = "Builder::redirectStatusCode"
-status = "covered"
+status = "diverged"
+reason = "Accepts only standard HTTP redirect status codes (301, 302, 303, 307, and 308) at creation, after callbacks, and on redirect."
 tests = [
+  "crates/laravel-rust-short-url-core/tests/security.rs::key_encoding_and_status_boundaries",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
   "conformance/fixtures/builder.json#builder-single-use-and-status-302",
   "conformance/fixtures/builder.json#builder-error-invalid-status-code-200",
@@ -274,7 +277,7 @@ tests = [
 
 [[ability]]
 id = "builder.to_attributes"
-upstream = "Builder::toArray and attribute preparation in Builder::make"
+upstream = "Builder::toArray"
 status = "covered"
 core = true
 tests = [
@@ -338,7 +341,7 @@ tests = [
 
 [[ability]]
 id = "key_generator.seed"
-upstream = "KeyGenerator::generateKeyUsing with an explicit seed"
+upstream = "KeyGenerator::generateKeyUsing with a non-zero explicit seed"
 status = "covered"
 tests = [
   "crates/laravel-rust-short-url-core/tests/conformance.rs::hashids_seeds",
@@ -383,9 +386,11 @@ tests = [
 [[ability]]
 id = "controller.forward_query_params"
 upstream = "ShortURLController::forwardQueryParams"
-status = "covered"
+status = "diverged"
+reason = "Preserves duplicate query pairs in order without scalar collapsing or array re-indexing and inserts forwarded parameters before the destination fragment."
 core = true
 tests = [
+  "crates/laravel-rust-short-url-core/tests/security.rs::query_forwarding_preserves_fragment_and_url_identity",
   "crates/laravel-rust-short-url-core/tests/conformance.rs::resolver_rules",
   "conformance/fixtures/resolver-and-redirect.json#redirect-query-forward-disabled",
   "conformance/fixtures/resolver-and-redirect.json#redirect-query-forward-with-existing-query",
@@ -395,7 +400,8 @@ tests = [
 [[ability]]
 id = "user_agent.parse"
 upstream = "ParserPhpDriver user agent metadata"
-status = "covered"
+status = "diverged"
+reason = "Uses bounded token matching for common browsers, operating systems, and bots. Applications can plug in a custom UserAgentDriver."
 tests = [
   "crates/laravel-rust-short-url-core/tests/conformance.rs::user_agent_cases",
   "conformance/fixtures/resolver-and-redirect.json#ua-firefox-macos-desktop",
@@ -439,9 +445,11 @@ tests = [
 [[ability]]
 id = "config.middleware"
 upstream = "short-url.middleware and Builder::middleware"
-status = "covered"
+status = "diverged"
+reason = "Middleware is attached as typed Laravel Middleware values through ShortUrlServiceProvider::with_middleware. Unattached string names in ShortUrlConfig.middleware are rejected at boot."
 tests = [
   "crates/laravel-rust-short-url/tests/adapter.rs::route_middleware_runs",
+  "crates/laravel-rust-short-url/tests/adapter.rs::unattached_middleware_names_fail_boot",
 ]
 
 [[ability]]
@@ -598,3 +606,70 @@ id = "key_generator.default"
 upstream = "KeyGenerator::generateRandom and unseeded generateKeyUsing"
 status = "diverged"
 reason = "Unseeded keys use system entropy with bounded collision retries. Explicit seeds use Hashids."
+
+[[ability]]
+id = "builder.make"
+upstream = "Builder::make"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-short-url/tests/conformance.rs::builder_cases_persist_through_laravel",
+  "crates/laravel-rust-short-url/tests/adapter.rs::generator_retries_precheck_and_insert_conflicts",
+]
+
+[[ability]]
+id = "controller.head_method"
+upstream = "ShortURLController route and HEAD requests"
+status = "diverged"
+reason = "The redirect handler accepts GET requests only and returns 405 Method Not Allowed for HEAD so probes do not consume single-use links or record visits."
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::concurrent_single_use_redemption",
+]
+
+[[ability]]
+id = "exceptions.contract"
+upstream = "ShortURLException and ValidationException"
+status = "diverged"
+reason = "Errors are returned as typed, non-exhaustive ShortUrlError variants rather than PHP exception classes and English message strings."
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url/tests/conformance.rs::builder_cases_persist_through_laravel",
+]
+
+[[ability]]
+id = "model.short_url_visit.device_types"
+upstream = "ShortURLVisit::DEVICE_TYPE_MOBILE, DEVICE_TYPE_DESKTOP, DEVICE_TYPE_TABLET, DEVICE_TYPE_ROBOT"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::device_type_constants_match_php",
+  "conformance/fixtures/resolver-and-redirect.json#device_type_constants",
+]
+
+[[ability]]
+id = "provider.publishing"
+upstream = "ShortURLProvider vendor:publish"
+status = "diverged"
+reason = "Migrations register through ShortUrlServiceProvider or migrations(), and settings load via ShortUrlSettings environment variables rather than vendor:publish file copies."
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::migrations_register_and_enforce_schema",
+  "crates/laravel-rust-short-url/tests/conformance.rs::config_defaults_from_laravel",
+]
+
+[[ability]]
+id = "key_generator.seed_zero"
+upstream = "KeyGenerator::generateKeyUsing with seed zero"
+status = "diverged"
+reason = "An explicit seed of zero is encoded as Hashids seed zero. Random generation is selected by omitting the seed."
+tests = [
+  "crates/laravel-rust-short-url-core/tests/security.rs::generated_keys_fit_after_form_encoding",
+]
+
+[[ability]]
+id = "resolver.single_use_redemption"
+upstream = "Resolver single-use access after visit-history deletion"
+status = "diverged"
+reason = "Single-use redemption is stored on the link in redeemed_at, so deleting visit history leaves the link exhausted."
+tests = [
+  "crates/laravel-rust-short-url/tests/adapter.rs::deleting_visit_history_does_not_reopen_single_use_link",
+  "crates/laravel-rust-short-url/tests/adapter.rs::legacy_visit_blocks_a_single_use_claim",
+]

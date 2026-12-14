@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use crate::records::now;
-use crate::store::store_error;
-use crate::{ShortUrl, ShortUrlError, ShortUrlStore, ShortUrlVisit, UserAgentDriver, VisitRequest};
+use crate::{
+    ShortUrl, ShortUrlError, ShortUrlStore, ShortUrlVisit, Timestamp, UserAgentDriver, VisitRequest,
+};
 
 /// Laravel equivalent of PHP's `Resolver::handleVisit`.
 ///
@@ -34,12 +34,19 @@ impl ShortUrlResolver {
         request: &VisitRequest,
     ) -> Result<(ShortUrl, ShortUrlVisit, String), ShortUrlError> {
         self.store
-            .record_visit_and_claim(
-                key,
-                request,
-                self.user_agent.as_ref(),
-                now().map_err(store_error)?,
-            )
+            .record_visit_and_claim(key, request, self.user_agent.as_ref())
+            .await
+    }
+
+    /// Redeem a link at an explicit time for deterministic access checks.
+    pub async fn handle_visit_at(
+        &self,
+        key: &str,
+        request: &VisitRequest,
+        now: Timestamp,
+    ) -> Result<(ShortUrl, ShortUrlVisit, String), ShortUrlError> {
+        self.store
+            .record_visit_and_claim_at(key, request, self.user_agent.as_ref(), now)
             .await
     }
 }

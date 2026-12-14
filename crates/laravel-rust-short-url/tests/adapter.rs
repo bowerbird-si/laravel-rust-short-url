@@ -9,13 +9,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use laravel::config::database::{ConnectionConfig, Database, SqliteOptions};
-use laravel::db::{self, col, values};
+use laravel::db::{self, Row, col, values};
 use laravel::http::{Middleware, MiddlewareGroup, Next, Request, Response};
 use laravel::testing::{MakesConsoleRequests, MakesHttpRequests, TestRequest};
 use laravel_rust_short_url::{
     DeviceType, ParsedUserAgent, ShortUrlConfig, ShortUrlError, ShortUrlResolver, ShortUrlServiceProvider,
-    ShortUrlSettings, ShortUrlStore, UrlKeyGenerator, UserAgentDriver, VisitRequest, handle_redirect,
-    migrations, register_routes,
+    ShortUrlSettings, ShortUrlStore, Timestamp, UrlKeyGenerator, UserAgentDriver, VisitRequest,
+    handle_redirect, migrations, register_routes,
 };
 
 use support::{Visits, app_builder, migrate, service};
@@ -106,6 +106,45 @@ async fn route_middleware_runs() -> laravel::Result<()> {
         .await
         .assert_status(301)
         .assert_header("x-short-url-test", "middleware ran");
+    Ok(())
+}
+
+#[tokio::test]
+async fn unattached_middleware_names_fail_boot() {
+    for validate_config in [false, true] {
+        let mut config = ShortUrlConfig::default();
+        config.middleware = vec!["throttle".into()];
+        config.validate_config = validate_config;
+        let app = app_builder(ShortUrlServiceProvider::new().config(config)).create();
+        let error = app
+            .boot()
+            .await
+            .err()
+            .unwrap_or_else(|| panic!("boot accepted a string middleware name"));
+        assert!(matches!(
+            error.downcast_ref::<ShortUrlError>(),
+            Some(ShortUrlError::ConfigValidation { field, message })
+                if field == "middleware" && message.contains("ShortUrlServiceProvider::with_middleware")
+        ));
+    }
+}
+
+#[tokio::test]
+async fn redirect_handler_404s_are_not_cached() -> laravel::Result<()> {
+    let app = app_builder(ShortUrlServiceProvider::new())
+        .with_services(|app| {
+            app.routing().routes(|route| {
+                route.get("/missing-parameter", handle_redirect);
+            });
+        })
+        .create();
+    migrate(&app).await;
+    for path in ["/missing-parameter", "/short/unknown"] {
+        get(&app, path)
+            .await
+            .assert_not_found()
+            .assert_header("cache-control", "private, no-store");
+    }
     Ok(())
 }
 
@@ -394,6 +433,79 @@ async fn migrations_register_and_enforce_schema() -> laravel::Result<()> {
         let connection = db::default_connection()?;
         assert!(connection.schema().has_table("short_urls").await?);
         assert!(connection.schema().has_table("short_url_visits").await?);
+        let links = connection.query("PRAGMA table_info(short_urls)").select().await?;
+        let visits = connection
+            .query("PRAGMA table_info(short_url_visits)")
+            .select()
+            .await?;
+        let columns = |rows: Vec<Row>| -> laravel::Result<Vec<(String, Option<String>)>> {
+            rows.into_iter()
+                .map(|row| Ok((row.try_get("name")?, row.try_get("dflt_value")?)))
+                .collect()
+        };
+        let expected = |columns: &[(&str, Option<&str>)]| -> Vec<_> {
+            columns
+                .iter()
+                .map(|(name, default)| (name.to_string(), default.map(str::to_owned)))
+                .collect()
+        };
+        let public_url = &links[3];
+        assert_eq!(public_url.try_get::<String>("type")?, "TEXT");
+        let redeemed = &links[17];
+        assert_eq!(redeemed.try_get::<String>("name")?, "redeemed_at");
+        assert_eq!(redeemed.try_get::<i64>("notnull")?, 0);
+        assert_eq!(
+            columns(links)?,
+            expected(&[
+                ("id", None),
+                ("destination_url", None),
+                ("url_key", None),
+                ("default_short_url", None),
+                ("single_use", Some("0")),
+                ("forward_query_params", Some("0")),
+                ("track_visits", Some("1")),
+                ("redirect_status_code", Some("301")),
+                ("track_ip_address", Some("0")),
+                ("track_operating_system", Some("0")),
+                ("track_operating_system_version", Some("0")),
+                ("track_browser", Some("0")),
+                ("track_browser_version", Some("0")),
+                ("track_referer_url", Some("0")),
+                ("track_device_type", Some("0")),
+                ("activated_at", None),
+                ("deactivated_at", None),
+                ("redeemed_at", None),
+                ("created_at", None),
+                ("updated_at", None),
+            ])
+        );
+        assert_eq!(
+            columns(visits)?,
+            expected(&[
+                ("id", None),
+                ("short_url_id", None),
+                ("ip_address", None),
+                ("operating_system", None),
+                ("operating_system_version", None),
+                ("browser", None),
+                ("browser_version", None),
+                ("device_type", None),
+                ("referer_url", None),
+                ("visited_at", None),
+                ("created_at", None),
+                ("updated_at", None),
+            ])
+        );
+        let foreign_keys = connection
+            .query("PRAGMA foreign_key_list(short_url_visits)")
+            .select()
+            .await?;
+        assert_eq!(foreign_keys.len(), 1);
+        let foreign_key = &foreign_keys[0];
+        assert_eq!(foreign_key.try_get::<String>("table")?, "short_urls");
+        assert_eq!(foreign_key.try_get::<String>("from")?, "short_url_id");
+        assert_eq!(foreign_key.try_get::<String>("to")?, "id");
+        assert_eq!(foreign_key.try_get::<String>("on_delete")?, "CASCADE");
         let values = values! {
             "url_key": "unique",
             "destination_url": DESTINATION,
@@ -422,6 +534,28 @@ async fn migrations_register_and_enforce_schema() -> laravel::Result<()> {
         Ok(())
     })
     .await
+}
+
+#[test]
+fn device_type_constants_match_php() -> laravel::Result<()> {
+    use laravel_rust_short_url_core::user_agent::{
+        DEVICE_TYPE_DESKTOP, DEVICE_TYPE_MOBILE, DEVICE_TYPE_ROBOT, DEVICE_TYPE_TABLET,
+    };
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../conformance/fixtures/resolver-and-redirect.json"
+    ))?;
+    for (name, constant, device) in [
+        ("mobile", DEVICE_TYPE_MOBILE, DeviceType::Mobile),
+        ("desktop", DEVICE_TYPE_DESKTOP, DeviceType::Desktop),
+        ("tablet", DEVICE_TYPE_TABLET, DeviceType::Tablet),
+        ("robot", DEVICE_TYPE_ROBOT, DeviceType::Robot),
+    ] {
+        assert_eq!(fixture["device_type_constants"][name].as_str(), Some(constant));
+        assert_eq!(device.as_str(), constant);
+        assert_eq!(constant.parse::<DeviceType>()?, device);
+    }
+    Ok(())
 }
 
 #[tokio::test]
@@ -516,6 +650,7 @@ async fn event_is_deferred_to_outer_commit_and_dropped_on_rollback() -> laravel:
             .builder()?
             .destination_url(DESTINATION)
             .url_key("outer")
+            .single_use(true)
             .make()
             .await?;
         let resolver = laravel::resolve::<ShortUrlResolver>().await?;
@@ -529,6 +664,7 @@ async fn event_is_deferred_to_outer_commit_and_dropped_on_rollback() -> laravel:
         tx.rollback().await?;
         assert!(events.recorded().is_empty());
         assert!(service.visits(&link).await?.is_empty());
+        assert_eq!(service.find_by_key("outer").await?, Some(link.clone()));
 
         let mut tx = db::begin().await?;
         tx.scope(async |_| -> laravel::Result<()> {
@@ -571,6 +707,27 @@ async fn rejects_tampered_destination_without_visit_or_event() -> laravel::Resul
     get(&app, "/short/tampered?ref=example")
         .await
         .assert_not_found()
+        .assert_header_missing("location");
+    app.scope(async || -> laravel::Result<()> {
+        assert!(service().await?.visits(&link).await?.is_empty());
+        Ok(())
+    })
+    .await?;
+    app.scope(async || -> laravel::Result<()> {
+        db::table("short_urls")
+            .filter(col("id").eq(link.id))
+            .update(values! {
+                "destination_url": DESTINATION,
+                "redirect_status_code": 304,
+            })
+            .await?;
+        Ok(())
+    })
+    .await?;
+    get(&app, "/short/tampered")
+        .await
+        .assert_not_found()
+        .assert_header("cache-control", "private, no-store")
         .assert_header_missing("location");
     app.scope(async || -> laravel::Result<()> {
         assert!(service().await?.visits(&link).await?.is_empty());
@@ -640,6 +797,266 @@ async fn ip_is_stored_only_when_both_tracking_flags_are_enabled() -> laravel::Re
                 (track_visits && track_ip).then_some(address),
                 "{key}"
             );
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn deleting_visit_history_does_not_reopen_single_use_link() -> laravel::Result<()> {
+    let events = Visits::default();
+    let app = events
+        .register(app_builder(ShortUrlServiceProvider::new()))
+        .create();
+    migrate(&app).await;
+    app.scope(async || -> laravel::Result<()> {
+        service()
+            .await?
+            .builder()?
+            .destination_url(DESTINATION)
+            .url_key("durable")
+            .single_use(true)
+            .redirect_status_code(302)
+            .make()
+            .await?;
+        Ok(())
+    })
+    .await?;
+
+    get(&app, "/short/durable").await.assert_status(302);
+    let [event] = events
+        .recorded()
+        .try_into()
+        .unwrap_or_else(|_| panic!("Expected one visit event"));
+    assert_eq!(
+        event.short_url.redeemed_at,
+        Some(event.short_url_visit.visited_at)
+    );
+    app.scope(async || -> laravel::Result<()> {
+        assert_eq!(
+            service().await?.find_by_key("durable").await?,
+            Some(event.short_url)
+        );
+        assert_eq!(db::table("short_url_visits").delete().await?, 1);
+        Ok(())
+    })
+    .await?;
+
+    get(&app, "/short/durable")
+        .await
+        .assert_not_found()
+        .assert_header("cache-control", "private, no-store");
+    app.scope(async || -> laravel::Result<()> {
+        let resolver = laravel::resolve::<ShortUrlResolver>().await?;
+        assert!(matches!(
+            resolver.handle_visit("durable", &VisitRequest::default()).await,
+            Err(ShortUrlError::SingleUseExhausted)
+        ));
+        assert_eq!(db::table("short_url_visits").count().await?, 0);
+        Ok(())
+    })
+    .await?;
+    assert_eq!(events.recorded().len(), 1);
+    Ok(())
+}
+
+#[tokio::test]
+async fn activation_is_checked_with_the_clock_sampled_after_the_lock() -> laravel::Result<()> {
+    let events = Visits::default();
+    let app = Arc::new(
+        events
+            .register(app_builder(ShortUrlServiceProvider::new()))
+            .create(),
+    );
+    let before = Timestamp::from_second(60)?;
+    let activation = Timestamp::from_second(120)?;
+    app.travel_to(before);
+    migrate(&app).await;
+    app.scope(async || -> laravel::Result<()> {
+        let service = service().await?;
+        let link = service
+            .builder()?
+            .destination_url(DESTINATION)
+            .url_key("future")
+            .single_use(true)
+            .activate_at(activation)
+            .make()
+            .await?;
+        let resolver = laravel::resolve::<ShortUrlResolver>().await?;
+        assert!(matches!(
+            resolver
+                .handle_visit_at("future", &VisitRequest::default(), before)
+                .await,
+            Err(ShortUrlError::NotYetActive)
+        ));
+        assert_eq!(service.find_by_key("future").await?, Some(link.clone()));
+        assert!(service.visits(&link).await?.is_empty());
+        assert!(events.recorded().is_empty());
+
+        // Advance time when the writer-lock statement completes inside the visit transaction.
+        let weak_app = Arc::downgrade(&app);
+        db::listen(move |query| {
+            if query
+                .sql
+                .starts_with("update `short_urls` set `updated_at` = `updated_at`")
+                && let Some(app) = weak_app.upgrade()
+            {
+                app.travel_to(activation);
+            }
+        });
+        let (redeemed, visit, _) = resolver.handle_visit("future", &VisitRequest::default()).await?;
+        assert_eq!(redeemed.redeemed_at, Some(activation));
+        assert_eq!(visit.visited_at, activation);
+        Ok(())
+    })
+    .await?;
+    get(&app, "/short/future").await.assert_not_found();
+    assert_eq!(events.recorded().len(), 1);
+    Ok(())
+}
+
+#[tokio::test]
+async fn legacy_visit_blocks_a_single_use_claim() -> laravel::Result<()> {
+    let events = Visits::default();
+    let app = events
+        .register(app_builder(ShortUrlServiceProvider::new()))
+        .create();
+    migrate(&app).await;
+    app.scope(async || -> laravel::Result<()> {
+        let service = service().await?;
+        let link = service
+            .builder()?
+            .destination_url(DESTINATION)
+            .url_key("legacy")
+            .single_use(true)
+            .make()
+            .await?;
+        db::table("short_url_visits")
+            .insert(values! { "short_url_id": link.id, "visited_at": laravel::now().timestamp() })
+            .await?;
+        let resolver = laravel::resolve::<ShortUrlResolver>().await?;
+        assert!(matches!(
+            resolver.handle_visit("legacy", &VisitRequest::default()).await,
+            Err(ShortUrlError::SingleUseExhausted)
+        ));
+        assert_eq!(service.find_by_key("legacy").await?, Some(link.clone()));
+        assert_eq!(service.visits(&link).await?.len(), 1);
+        Ok(())
+    })
+    .await?;
+    assert!(events.recorded().is_empty());
+    Ok(())
+}
+
+#[tokio::test]
+async fn maximum_length_reusable_key_redirects_without_updating_the_link() -> laravel::Result<()> {
+    let app = app_builder(ShortUrlServiceProvider::new()).create();
+    migrate(&app).await;
+    let key = "a".repeat(255);
+    let link = app.scope(async || -> laravel::Result<_> {
+        db::default_connection()?
+            .query("CREATE TRIGGER reject_update BEFORE UPDATE ON short_urls BEGIN SELECT RAISE(ABORT, 'unexpected link update'); END")
+            .statement()
+            .await?;
+        Ok(service().await?.builder()?.destination_url(DESTINATION).url_key(&key).make().await?)
+    }).await?;
+    assert_eq!(
+        link.default_short_url,
+        format!("https://short.example.test/short/{key}")
+    );
+    for _ in 0..2 {
+        get(&app, format!("/short/{key}"))
+            .await
+            .assert_status(301)
+            .assert_header("location", DESTINATION);
+    }
+    app.scope(async || -> laravel::Result<()> {
+        assert_eq!(service().await?.visits(&link).await?.len(), 2);
+        Ok(())
+    })
+    .await
+}
+
+struct LongUserAgentFields;
+
+impl UserAgentDriver for LongUserAgentFields {
+    fn parse(&self, user_agent: Option<&str>) -> ParsedUserAgent {
+        let field = user_agent.map(str::to_owned);
+        let mut parsed = ParsedUserAgent::default();
+        parsed.operating_system = field.clone();
+        parsed.operating_system_version = field.clone();
+        parsed.browser = field.clone();
+        parsed.browser_version = field;
+        parsed
+    }
+}
+
+#[tokio::test]
+async fn visit_field_boundaries_do_not_interrupt_redirects() -> laravel::Result<()> {
+    for custom in [false, true] {
+        let mut provider = ShortUrlServiceProvider::new();
+        if custom {
+            provider = provider.with_user_agent_driver(Arc::new(LongUserAgentFields));
+        }
+        let app = app_builder(provider).create();
+        migrate(&app).await;
+        let link = app
+            .scope(async || -> laravel::Result<_> {
+                Ok(service()
+                    .await?
+                    .builder()?
+                    .destination_url(DESTINATION)
+                    .url_key("bounded")
+                    .make()
+                    .await?)
+            })
+            .await?;
+        for size in [255, 256] {
+            let version = "1".repeat(size);
+            let user_agent = if custom {
+                version
+            } else {
+                format!("Mozilla/5.0 (Android {version}) Chrome/{version}")
+            };
+            get(&app, "/short/bounded")
+                .header("user-agent", user_agent.as_str())
+                .await
+                .assert_status(301);
+            if custom {
+                // A direct resolver caller can supply a string longer than a parsed HTTP IP.
+                app.scope(async || -> laravel::Result<()> {
+                    let mut request = VisitRequest::default();
+                    let ip_prefix = "192.0.2.1";
+                    request.ip_address = Some(format!("{ip_prefix}{}", "1".repeat(size - ip_prefix.len())));
+                    let resolver = laravel::resolve::<ShortUrlResolver>().await?;
+                    let (_, visit, _) = resolver.handle_visit("bounded", &request).await?;
+                    assert_eq!(
+                        visit.ip_address.as_ref().map(String::len),
+                        (size == 255).then_some(255)
+                    );
+                    Ok(())
+                })
+                .await?;
+            }
+        }
+        app.scope(async || -> laravel::Result<()> {
+            let visits = service().await?.visits(&link).await?;
+            let http_visits: Vec<_> = visits
+                .iter()
+                .filter(|visit| visit.ip_address.as_deref() == Some("192.0.2.10"))
+                .collect();
+            assert_eq!(http_visits.len(), 2);
+            for (index, visit) in http_visits.into_iter().enumerate() {
+                let allowed = (index == 0).then_some(255);
+                assert_eq!(visit.browser_version.as_ref().map(String::len), allowed);
+                assert_eq!(visit.operating_system_version.as_ref().map(String::len), allowed);
+                if custom {
+                    assert_eq!(visit.browser.as_ref().map(String::len), allowed);
+                    assert_eq!(visit.operating_system.as_ref().map(String::len), allowed);
+                }
+            }
             Ok(())
         })
         .await?;

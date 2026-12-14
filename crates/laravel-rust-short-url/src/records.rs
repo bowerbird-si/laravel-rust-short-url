@@ -24,6 +24,7 @@ pub(crate) fn url_values(link: &NewShortUrl, now: Timestamp) -> laravel::Result<
         "track_device_type": link.track_device_type,
         "activated_at": link.activated_at,
         "deactivated_at": link.deactivated_at,
+        "redeemed_at": Option::<Timestamp>::None,
         "created_at": now,
         "updated_at": now,
     })
@@ -74,6 +75,7 @@ impl FromRow for UrlRow {
             track_device_type: row.try_get("track_device_type")?,
             activated_at,
             deactivated_at: optional_time(row, "deactivated_at")?,
+            redeemed_at: optional_time(row, "redeemed_at")?,
             created_at,
             updated_at: optional_time(row, "updated_at")?.unwrap_or(created_at),
         }))

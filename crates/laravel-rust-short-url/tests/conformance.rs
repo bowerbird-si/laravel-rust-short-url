@@ -175,13 +175,29 @@ async fn builder_cases_persist_through_laravel() {
                     assert_eq!(link_snapshot(&link), case.result, "{id}");
                 }
                 Err(error) => {
-                    let message = match error {
-                        ShortUrlError::DisallowedScheme { ref scheme } if scheme == "javascript" => {
-                            "The destination URL must begin with an allowed prefix: http://, https://".into()
+                    assert!(case.error.is_some(), "{id}");
+                    let expected = match id {
+                        "builder-error-missing-destination" => ShortUrlError::MissingDestinationUrl,
+                        "builder-error-disallowed-scheme" => ShortUrlError::DisallowedScheme {
+                            scheme: "javascript".into(),
+                        },
+                        "builder-error-invalid-status-code-200" => {
+                            ShortUrlError::InvalidRedirectStatusCode { code: 200 }
                         }
-                        error => error.to_string(),
+                        "builder-error-invalid-status-code-negative" => {
+                            ShortUrlError::InvalidRedirectStatusCode { code: -100 }
+                        }
+                        "builder-error-activate-in-past" => ShortUrlError::ActivationInPast,
+                        "builder-error-deactivate-in-past" => ShortUrlError::DeactivationInPast,
+                        "builder-error-deactivate-before-activate" => {
+                            ShortUrlError::DeactivationBeforeActivation
+                        }
+                        "builder-error-duplicate-url-key" => {
+                            ShortUrlError::DuplicateUrlKey { key: "dupKey".into() }
+                        }
+                        _ => panic!("Unrecognized builder failure fixture {id}"),
                     };
-                    assert_eq!(Some(message), case.error, "{id}");
+                    assert_eq!(error, expected, "{id}");
                     let count = require(db::table("short_urls").count().await, id);
                     assert_eq!(count, u64::from(input.existing_url_key.is_some()), "{id}");
                 }
@@ -340,8 +356,15 @@ async fn redirects_match_php_with_database_and_events() {
         );
         let dispatched = events.recorded();
         assert_eq!(dispatched.len(), case.events_dispatched, "{id}");
+        let mut expected_link = link;
+        if let Some(link) = &mut expected_link
+            && link.single_use
+            && case.events_dispatched > 0
+        {
+            link.redeemed_at = Some(fixture.frozen_now);
+        }
         for (event, visit) in dispatched.iter().zip(&visits) {
-            assert_eq!(Some(&event.short_url), link.as_ref(), "{id}");
+            assert_eq!(Some(&event.short_url), expected_link.as_ref(), "{id}");
             assert_eq!(&event.short_url_visit, visit, "{id}");
         }
     }

@@ -17,7 +17,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             if let Some(collation) = collation {
                 key.collation(collation);
             }
-            table.string("default_short_url");
+            table.text("default_short_url");
             table.boolean("single_use").default(false);
             table.boolean("forward_query_params").default(false);
             table.boolean("track_visits").default(true);
@@ -35,6 +35,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             }
             table.timestamp("activated_at").precision(6).nullable();
             table.timestamp("deactivated_at").precision(6).nullable();
+            table.timestamp("redeemed_at").precision(6).nullable();
             table.timestamps().precision(6);
         })
         .await
