@@ -23,7 +23,7 @@ php = "8.5"
 "whichbrowser/parser" = "v2.2.0"
 
 [regenerate]
-setup = "install-php-extensions pdo_sqlite @composer >/dev/null"
+setup = "install-php-extensions bcmath pdo_sqlite @composer >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
