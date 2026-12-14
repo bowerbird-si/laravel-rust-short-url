@@ -1,0 +1,13 @@
+{
+    "name": "bowerbird-si/laravel-rust-short-url-conformance",
+    "description": "The PHP oracle for laravel-rust-short-url's conformance fixtures.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "ashallendesign/short-url": "v8.6.0"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
