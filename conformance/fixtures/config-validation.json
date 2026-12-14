@@ -1,0 +1,58 @@
+{
+    "cases": [
+        {
+            "id": "validation-valid-defaults",
+            "overrides": {},
+            "valid": true,
+            "error": null
+        },
+        {
+            "id": "validation-key-length-minimum-three",
+            "overrides": {
+                "key_length": 3
+            },
+            "valid": true,
+            "error": null
+        },
+        {
+            "id": "validation-key-length-below-three",
+            "overrides": {
+                "key_length": 2
+            },
+            "valid": false,
+            "error": "The short-url.key_length field must be at least 3."
+        },
+        {
+            "id": "validation-key-salt-empty",
+            "overrides": {
+                "key_salt": ""
+            },
+            "valid": false,
+            "error": "The short-url.key_salt field is required."
+        },
+        {
+            "id": "validation-default-url-custom",
+            "overrides": {
+                "default_url": "https://short.example.test"
+            },
+            "valid": true,
+            "error": null
+        },
+        {
+            "id": "validation-default-url-null",
+            "overrides": {
+                "default_url": null
+            },
+            "valid": true,
+            "error": null
+        },
+        {
+            "id": "validation-allowed-url-schemes-empty",
+            "overrides": {
+                "allowed_url_schemes": []
+            },
+            "valid": false,
+            "error": "The short-url.allowed_url_schemes field is required."
+        }
+    ]
+}

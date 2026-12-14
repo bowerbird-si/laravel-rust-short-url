@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "validation-valid-defaults",
+      "overrides": {}
+    },
+    {
+      "id": "validation-key-length-minimum-three",
+      "overrides": { "key_length": 3 }
+    },
+    {
+      "id": "validation-key-length-below-three",
+      "overrides": { "key_length": 2 }
+    },
+    {
+      "id": "validation-key-salt-empty",
+      "overrides": { "key_salt": "" }
+    },
+    {
+      "id": "validation-default-url-custom",
+      "overrides": { "default_url": "https://short.example.test" }
+    },
+    {
+      "id": "validation-default-url-null",
+      "overrides": { "default_url": null }
+    },
+    {
+      "id": "validation-allowed-url-schemes-empty",
+      "overrides": { "allowed_url_schemes": [] }
+    }
+  ]
+}

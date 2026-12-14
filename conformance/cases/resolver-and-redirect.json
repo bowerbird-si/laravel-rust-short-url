@@ -1,0 +1,246 @@
+{
+  "frozen_now": "2026-06-15T12:00:00Z",
+  "redirect_cases": [
+    {
+      "id": "redirect-missing-key-404",
+      "short_url": null,
+      "request": { "path": "/short/does-not-exist", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-basic-301",
+      "short_url": {
+        "destination_url": "https://example.com/target",
+        "url_key": "basic301",
+        "redirect_status_code": 301,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/basic301", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-custom-status-302",
+      "short_url": {
+        "destination_url": "https://example.com/temp",
+        "url_key": "temp302",
+        "redirect_status_code": 302,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/temp302", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-before-activated-at-404",
+      "short_url": {
+        "destination_url": "https://example.com/future",
+        "url_key": "notYet",
+        "activated_at": "2026-06-15T12:01:00Z"
+      },
+      "request": { "path": "/short/notYet", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-after-deactivated-at-404",
+      "short_url": {
+        "destination_url": "https://example.com/expired",
+        "url_key": "expired",
+        "activated_at": "2026-06-15T11:58:00Z",
+        "deactivated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/expired", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-before-deactivated-at-allowed",
+      "short_url": {
+        "destination_url": "https://example.com/active",
+        "url_key": "stillActive",
+        "redirect_status_code": 302,
+        "activated_at": "2026-06-15T11:59:00Z",
+        "deactivated_at": "2026-06-15T12:01:00Z"
+      },
+      "request": { "path": "/short/stillActive", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-single-use-first-then-404",
+      "short_url": {
+        "destination_url": "https://example.com/secret",
+        "url_key": "singleUse1",
+        "single_use": true,
+        "track_visits": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "repeat_request": true,
+      "request": { "path": "/short/singleUse1", "ip": "198.51.100.42" }
+    },
+    {
+      "id": "redirect-single-use-without-tracking-still-blocks-second",
+      "short_url": {
+        "destination_url": "https://example.com/secret-untracked",
+        "url_key": "singleUseNoTrack",
+        "single_use": true,
+        "track_visits": false,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "repeat_request": true,
+      "request": { "path": "/short/singleUseNoTrack", "ip": "198.51.100.42" }
+    },
+    {
+      "id": "redirect-multi-use-allows-second",
+      "short_url": {
+        "destination_url": "https://example.com/public",
+        "url_key": "multiUse",
+        "single_use": false,
+        "track_visits": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "repeat_request": true,
+      "request": { "path": "/short/multiUse", "ip": "203.0.113.7" }
+    },
+    {
+      "id": "redirect-query-forward-disabled",
+      "short_url": {
+        "destination_url": "https://example.com/page?param1=abc",
+        "url_key": "noFwd",
+        "forward_query_params": false,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/noFwd?param1=test&param2=test2", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-query-forward-no-existing-query",
+      "short_url": {
+        "destination_url": "https://example.com/page",
+        "url_key": "fwdPlain",
+        "forward_query_params": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/fwdPlain?param1=abc", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-query-forward-with-existing-query",
+      "short_url": {
+        "destination_url": "https://example.com/page?param1=hello&param2=123",
+        "url_key": "fwdMerge",
+        "forward_query_params": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/fwdMerge?param3=abc", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-query-forward-duplicate-param",
+      "short_url": {
+        "destination_url": "https://example.com/page?param1=abc",
+        "url_key": "fwdDup",
+        "forward_query_params": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/fwdDup?param1=test&param2=test2", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-query-forward-empty-request-query",
+      "short_url": {
+        "destination_url": "https://example.com/page?param1=abc",
+        "url_key": "fwdEmpty",
+        "forward_query_params": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": { "path": "/short/fwdEmpty", "ip": "192.0.2.10" }
+    },
+    {
+      "id": "redirect-tracking-disabled-nulls-all-fields",
+      "short_url": {
+        "destination_url": "https://example.com/untracked",
+        "url_key": "untrackedAll",
+        "track_visits": false,
+        "track_ip_address": true,
+        "track_operating_system": true,
+        "track_operating_system_version": true,
+        "track_browser": true,
+        "track_browser_version": true,
+        "track_referer_url": true,
+        "track_device_type": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": {
+        "path": "/short/untrackedAll",
+        "ip": "192.0.2.10",
+        "referer": "https://referrer.example.test/page",
+        "user_agent": "Mozilla/5.0 (iPad; CPU OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1"
+      }
+    },
+    {
+      "id": "redirect-tracking-selective-fields-omits-ip",
+      "short_url": {
+        "destination_url": "https://example.com/selective",
+        "url_key": "selectiveNoIp",
+        "track_visits": true,
+        "track_ip_address": false,
+        "track_operating_system": true,
+        "track_operating_system_version": true,
+        "track_browser": true,
+        "track_browser_version": false,
+        "track_referer_url": false,
+        "track_device_type": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": {
+        "path": "/short/selectiveNoIp",
+        "ip": "192.0.2.10",
+        "referer": "https://referrer.example.test/page",
+        "user_agent": "Mozilla/5.0 (iPad; CPU OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1"
+      }
+    },
+    {
+      "id": "redirect-tracking-all-fields-with-ip-and-referer",
+      "short_url": {
+        "destination_url": "https://example.com/full-track",
+        "url_key": "fullTrack",
+        "track_visits": true,
+        "track_ip_address": true,
+        "track_operating_system": true,
+        "track_operating_system_version": true,
+        "track_browser": true,
+        "track_browser_version": true,
+        "track_referer_url": true,
+        "track_device_type": true,
+        "activated_at": "2026-06-15T11:59:00Z"
+      },
+      "request": {
+        "path": "/short/fullTrack",
+        "ip": "2001:db8::1",
+        "referer": "https://referrer.example.test/article",
+        "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:125.0) Gecko/20100101 Firefox/125.0"
+      }
+    }
+  ],
+  "user_agent_cases": [
+    {
+      "id": "ua-firefox-macos-desktop",
+      "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:125.0) Gecko/20100101 Firefox/125.0"
+    },
+    {
+      "id": "ua-safari-ipad-tablet",
+      "user_agent": "Mozilla/5.0 (iPad; CPU OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1"
+    },
+    {
+      "id": "ua-chrome-android-tablet",
+      "user_agent": "Mozilla/5.0 (Linux; Android 11; Nexus 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36"
+    },
+    {
+      "id": "ua-safari-iphone-mobile",
+      "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+    },
+    {
+      "id": "ua-googlebot-image-robot",
+      "user_agent": "Googlebot-Image/1.0"
+    },
+    {
+      "id": "ua-googlebot-desktop-robot",
+      "user_agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/W.X.Y.Z Safari/537.36"
+    },
+    {
+      "id": "ua-invalid-string",
+      "user_agent": "INVALID"
+    },
+    {
+      "id": "ua-empty-null",
+      "user_agent": null
+    }
+  ]
+}

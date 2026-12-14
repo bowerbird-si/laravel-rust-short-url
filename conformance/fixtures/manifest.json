@@ -1,0 +1,24 @@
+{
+    "format_version": 1,
+    "generator": "conformance/php/generate.php",
+    "php": "8.5.12",
+    "extensions": {
+        "pdo_sqlite": "8.5.12"
+    },
+    "packages": {
+        "ashallendesign/laravel-config-validator": "v3.0.0",
+        "ashallendesign/short-url": "v8.6.0",
+        "hashids/hashids": "5.1.0",
+        "laravel/framework": "v13.46.0",
+        "nesbot/carbon": "3.15.2",
+        "symfony/http-foundation": "v8.2.1",
+        "whichbrowser/parser": "v2.2.0"
+    },
+    "files": {
+        "builder.json": 33,
+        "config-defaults.json": 20,
+        "config-validation.json": 7,
+        "resolver-and-redirect.json": 25
+    },
+    "total_cases": 85
+}

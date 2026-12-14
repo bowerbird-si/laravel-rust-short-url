@@ -1,0 +1,107 @@
+{
+    "cases": [
+        {
+            "id": "config-default-prefix",
+            "key": "prefix",
+            "expected": "/short"
+        },
+        {
+            "id": "config-default-connection",
+            "key": "connection",
+            "expected": null
+        },
+        {
+            "id": "config-default-middleware",
+            "key": "middleware",
+            "expected": []
+        },
+        {
+            "id": "config-default-disable-default-route",
+            "key": "disable_default_route",
+            "expected": false
+        },
+        {
+            "id": "config-default-default-url",
+            "key": "default_url",
+            "expected": null
+        },
+        {
+            "id": "config-default-forward-query-params",
+            "key": "forward_query_params",
+            "expected": false
+        },
+        {
+            "id": "config-default-enforce-https",
+            "key": "enforce_https",
+            "expected": true
+        },
+        {
+            "id": "config-default-allowed-url-schemes",
+            "key": "allowed_url_schemes",
+            "expected": [
+                "http://",
+                "https://"
+            ]
+        },
+        {
+            "id": "config-default-key-length",
+            "key": "key_length",
+            "expected": 5
+        },
+        {
+            "id": "config-default-key-salt",
+            "key": "key_salt",
+            "expected": "AshAllenDesign\\ShortURL"
+        },
+        {
+            "id": "config-default-alphabet",
+            "key": "alphabet",
+            "expected": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+        },
+        {
+            "id": "config-default-tracking-default-enabled",
+            "key": "tracking.default_enabled",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-ip-address",
+            "key": "tracking.fields.ip_address",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-operating-system",
+            "key": "tracking.fields.operating_system",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-operating-system-version",
+            "key": "tracking.fields.operating_system_version",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-browser",
+            "key": "tracking.fields.browser",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-browser-version",
+            "key": "tracking.fields.browser_version",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-referer-url",
+            "key": "tracking.fields.referer_url",
+            "expected": true
+        },
+        {
+            "id": "config-default-tracking-device-type",
+            "key": "tracking.fields.device_type",
+            "expected": true
+        },
+        {
+            "id": "config-default-validate-config",
+            "key": "validate_config",
+            "expected": false
+        }
+    ]
+}

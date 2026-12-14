@@ -1,0 +1,24 @@
+{
+  "cases": [
+    { "id": "config-default-prefix", "key": "prefix" },
+    { "id": "config-default-connection", "key": "connection" },
+    { "id": "config-default-middleware", "key": "middleware" },
+    { "id": "config-default-disable-default-route", "key": "disable_default_route" },
+    { "id": "config-default-default-url", "key": "default_url" },
+    { "id": "config-default-forward-query-params", "key": "forward_query_params" },
+    { "id": "config-default-enforce-https", "key": "enforce_https" },
+    { "id": "config-default-allowed-url-schemes", "key": "allowed_url_schemes" },
+    { "id": "config-default-key-length", "key": "key_length" },
+    { "id": "config-default-key-salt", "key": "key_salt" },
+    { "id": "config-default-alphabet", "key": "alphabet" },
+    { "id": "config-default-tracking-default-enabled", "key": "tracking.default_enabled" },
+    { "id": "config-default-tracking-ip-address", "key": "tracking.fields.ip_address" },
+    { "id": "config-default-tracking-operating-system", "key": "tracking.fields.operating_system" },
+    { "id": "config-default-tracking-operating-system-version", "key": "tracking.fields.operating_system_version" },
+    { "id": "config-default-tracking-browser", "key": "tracking.fields.browser" },
+    { "id": "config-default-tracking-browser-version", "key": "tracking.fields.browser_version" },
+    { "id": "config-default-tracking-referer-url", "key": "tracking.fields.referer_url" },
+    { "id": "config-default-tracking-device-type", "key": "tracking.fields.device_type" },
+    { "id": "config-default-validate-config", "key": "validate_config" }
+  ]
+}

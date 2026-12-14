@@ -1,0 +1,749 @@
+{
+    "frozen_now": "2026-06-15T12:00:00Z",
+    "app_url": "https://app.example.test",
+    "default_url": "https://short.example.test",
+    "prefix_cases": [
+        {
+            "id": "prefix-default",
+            "input": "/short",
+            "expected": "short"
+        },
+        {
+            "id": "prefix-bare",
+            "input": "s",
+            "expected": "s"
+        },
+        {
+            "id": "prefix-leading-slash",
+            "input": "/s",
+            "expected": "s"
+        },
+        {
+            "id": "prefix-trailing-slash",
+            "input": "s/",
+            "expected": "s"
+        },
+        {
+            "id": "prefix-both-slashes",
+            "input": "/s/",
+            "expected": "s"
+        },
+        {
+            "id": "prefix-nested",
+            "input": "/go/links/",
+            "expected": "go/links"
+        },
+        {
+            "id": "prefix-null",
+            "input": null,
+            "expected": null
+        },
+        {
+            "id": "prefix-empty-string",
+            "input": "",
+            "expected": ""
+        }
+    ],
+    "hashids_seed_cases": [
+        {
+            "id": "seed-123-default",
+            "seed": 123,
+            "salt": "AshAllenDesign\\ShortURL",
+            "key_length": 5,
+            "alphabet": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",
+            "expected_key": "4ZRw4"
+        },
+        {
+            "id": "seed-1-default",
+            "seed": 1,
+            "salt": "AshAllenDesign\\ShortURL",
+            "key_length": 5,
+            "alphabet": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",
+            "expected_key": "k4x9e"
+        },
+        {
+            "id": "seed-999999-custom",
+            "seed": 999999,
+            "salt": "custom-test-salt",
+            "key_length": 8,
+            "alphabet": "abcdefghijkmnpqrstuvwxyz23456789",
+            "expected_key": "rwj2m74e"
+        }
+    ],
+    "builder_cases": [
+        {
+            "id": "builder-defaults-https-enforced",
+            "input": {
+                "id": "builder-defaults-https-enforced",
+                "config": {},
+                "destination_url": "http://example.com/landing",
+                "url_key": "customKey"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/landing",
+                "default_short_url": "https://short.example.test/short/customKey",
+                "url_key": "customKey",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-secure-false-keeps-http",
+            "input": {
+                "id": "builder-secure-false-keeps-http",
+                "config": {
+                    "enforce_https": true
+                },
+                "destination_url": "http://example.com/landing",
+                "url_key": "httpOnly",
+                "secure": false
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "http://example.com/landing",
+                "default_short_url": "https://short.example.test/short/httpOnly",
+                "url_key": "httpOnly",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-config-enforce-https-false",
+            "input": {
+                "id": "builder-config-enforce-https-false",
+                "config": {
+                    "enforce_https": false
+                },
+                "destination_url": "http://example.com/landing",
+                "url_key": "cfgHttp"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "http://example.com/landing",
+                "default_short_url": "https://short.example.test/short/cfgHttp",
+                "url_key": "cfgHttp",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-config-enforce-https-false-override-secure",
+            "input": {
+                "id": "builder-config-enforce-https-false-override-secure",
+                "config": {
+                    "enforce_https": false
+                },
+                "destination_url": "http://example.com/landing",
+                "url_key": "overrideHttps",
+                "secure": true
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/landing",
+                "default_short_url": "https://short.example.test/short/overrideHttps",
+                "url_key": "overrideHttps",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-fallback-to-app-url",
+            "input": {
+                "id": "builder-fallback-to-app-url",
+                "config": {
+                    "default_url": null
+                },
+                "destination_url": "https://example.com/docs",
+                "url_key": "appUrlKey"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/docs",
+                "default_short_url": "https://app.example.test/short/appUrlKey",
+                "url_key": "appUrlKey",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-custom-prefix",
+            "input": {
+                "id": "builder-custom-prefix",
+                "config": {
+                    "prefix": "/s"
+                },
+                "destination_url": "https://example.com/docs",
+                "url_key": "shortPrefix"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/docs",
+                "default_short_url": "https://short.example.test/s/shortPrefix",
+                "url_key": "shortPrefix",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-null-prefix",
+            "input": {
+                "id": "builder-null-prefix",
+                "config": {
+                    "prefix": null
+                },
+                "destination_url": "https://example.com/docs",
+                "url_key": "noPrefix"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/docs",
+                "default_short_url": "https://short.example.test/noPrefix",
+                "url_key": "noPrefix",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-single-use-and-status-302",
+            "input": {
+                "id": "builder-single-use-and-status-302",
+                "config": {},
+                "destination_url": "https://example.com/one-time",
+                "url_key": "once302",
+                "single_use": true,
+                "redirect_status_code": 302
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/one-time",
+                "default_short_url": "https://short.example.test/short/once302",
+                "url_key": "once302",
+                "single_use": true,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 302,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-forward-query-params-override",
+            "input": {
+                "id": "builder-forward-query-params-override",
+                "config": {
+                    "forward_query_params": false
+                },
+                "destination_url": "https://example.com/search",
+                "url_key": "fwdOn",
+                "forward_query_params": true
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/search",
+                "default_short_url": "https://short.example.test/short/fwdOn",
+                "url_key": "fwdOn",
+                "single_use": false,
+                "forward_query_params": true,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-tracking-overrides",
+            "input": {
+                "id": "builder-tracking-overrides",
+                "config": {},
+                "destination_url": "https://example.com/tracked",
+                "url_key": "trackCustom",
+                "track_visits": false,
+                "track_ip_address": false,
+                "track_operating_system": true,
+                "track_operating_system_version": false,
+                "track_browser": true,
+                "track_browser_version": false,
+                "track_referer_url": false,
+                "track_device_type": true
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/tracked",
+                "default_short_url": "https://short.example.test/short/trackCustom",
+                "url_key": "trackCustom",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": false,
+                "redirect_status_code": 301,
+                "track_ip_address": false,
+                "track_operating_system": true,
+                "track_operating_system_version": false,
+                "track_browser": true,
+                "track_browser_version": false,
+                "track_referer_url": false,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": false,
+                "tracking_fields": [
+                    "operating_system",
+                    "browser",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-activate-and-deactivate-future",
+            "input": {
+                "id": "builder-activate-and-deactivate-future",
+                "config": {},
+                "destination_url": "https://example.com/promo",
+                "url_key": "promoWindow",
+                "activate_at": "2026-06-15T13:00:00Z",
+                "deactivate_at": "2026-06-15T15:00:00Z"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/promo",
+                "default_short_url": "https://short.example.test/short/promoWindow",
+                "url_key": "promoWindow",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T13:00:00Z",
+                "deactivated_at": "2026-06-15T15:00:00Z",
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-url-key-percent-encoded",
+            "input": {
+                "id": "builder-url-key-percent-encoded",
+                "config": {},
+                "destination_url": "https://example.com/space",
+                "url_key": "hello world"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/space",
+                "default_short_url": "https://short.example.test/short/hello+world",
+                "url_key": "hello+world",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-seed-precedence-url-key-wins",
+            "input": {
+                "id": "builder-seed-precedence-url-key-wins",
+                "config": {},
+                "destination_url": "https://example.com/seed",
+                "generate_key_using": 111111,
+                "url_key": "explicitWins"
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/seed",
+                "default_short_url": "https://short.example.test/short/explicitWins",
+                "url_key": "explicitWins",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-generate-key-using-seed",
+            "input": {
+                "id": "builder-generate-key-using-seed",
+                "config": {},
+                "destination_url": "https://example.com/seeded",
+                "generate_key_using": 123
+            },
+            "ok": true,
+            "error": null,
+            "result": {
+                "destination_url": "https://example.com/seeded",
+                "default_short_url": "https://short.example.test/short/4ZRw4",
+                "url_key": "4ZRw4",
+                "single_use": false,
+                "forward_query_params": false,
+                "track_visits": true,
+                "redirect_status_code": 301,
+                "track_ip_address": true,
+                "track_operating_system": true,
+                "track_operating_system_version": true,
+                "track_browser": true,
+                "track_browser_version": true,
+                "track_referer_url": true,
+                "track_device_type": true,
+                "activated_at": "2026-06-15T12:00:00Z",
+                "deactivated_at": null,
+                "tracking_enabled": true,
+                "tracking_fields": [
+                    "ip_address",
+                    "operating_system",
+                    "operating_system_version",
+                    "browser",
+                    "browser_version",
+                    "referer_url",
+                    "device_type"
+                ]
+            }
+        },
+        {
+            "id": "builder-error-missing-destination",
+            "input": {
+                "id": "builder-error-missing-destination",
+                "config": {},
+                "url_key": "missingDest"
+            },
+            "ok": false,
+            "error": "No destination URL has been set.",
+            "result": null
+        },
+        {
+            "id": "builder-error-disallowed-scheme",
+            "input": {
+                "id": "builder-error-disallowed-scheme",
+                "config": {},
+                "destination_url": "javascript:alert(1)",
+                "url_key": "badScheme"
+            },
+            "ok": false,
+            "error": "The destination URL must begin with an allowed prefix: http://, https://",
+            "result": null
+        },
+        {
+            "id": "builder-error-invalid-status-code-200",
+            "input": {
+                "id": "builder-error-invalid-status-code-200",
+                "config": {},
+                "destination_url": "https://example.com/bad-status",
+                "url_key": "badStatus200",
+                "redirect_status_code": 200
+            },
+            "ok": false,
+            "error": "The redirect status code must be a valid redirect HTTP status code.",
+            "result": null
+        },
+        {
+            "id": "builder-error-invalid-status-code-negative",
+            "input": {
+                "id": "builder-error-invalid-status-code-negative",
+                "config": {},
+                "destination_url": "https://example.com/bad-status",
+                "url_key": "badStatusNeg",
+                "redirect_status_code": -100
+            },
+            "ok": false,
+            "error": "The redirect status code must be a valid redirect HTTP status code.",
+            "result": null
+        },
+        {
+            "id": "builder-error-activate-in-past",
+            "input": {
+                "id": "builder-error-activate-in-past",
+                "config": {},
+                "destination_url": "https://example.com/past",
+                "url_key": "pastActivate",
+                "activate_at": "2026-06-15T11:00:00Z"
+            },
+            "ok": false,
+            "error": "The activation date must not be in the past.",
+            "result": null
+        },
+        {
+            "id": "builder-error-deactivate-in-past",
+            "input": {
+                "id": "builder-error-deactivate-in-past",
+                "config": {},
+                "destination_url": "https://example.com/past",
+                "url_key": "pastDeactivate",
+                "deactivate_at": "2026-06-15T11:00:00Z"
+            },
+            "ok": false,
+            "error": "The deactivation date must not be in the past.",
+            "result": null
+        },
+        {
+            "id": "builder-error-deactivate-before-activate",
+            "input": {
+                "id": "builder-error-deactivate-before-activate",
+                "config": {},
+                "destination_url": "https://example.com/order",
+                "url_key": "badOrder",
+                "activate_at": "2026-06-15T14:00:00Z",
+                "deactivate_at": "2026-06-15T13:00:00Z"
+            },
+            "ok": false,
+            "error": "The deactivation date must not be before the activation date.",
+            "result": null
+        },
+        {
+            "id": "builder-error-duplicate-url-key",
+            "input": {
+                "id": "builder-error-duplicate-url-key",
+                "config": {},
+                "existing_url_key": "dupKey",
+                "destination_url": "https://example.com/dup",
+                "url_key": "dupKey"
+            },
+            "ok": false,
+            "error": "A short URL with this key already exists.",
+            "result": null
+        }
+    ]
+}

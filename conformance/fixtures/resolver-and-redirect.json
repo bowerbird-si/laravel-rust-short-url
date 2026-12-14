@@ -1,0 +1,714 @@
+{
+    "frozen_now": "2026-06-15T12:00:00Z",
+    "device_type_constants": {
+        "mobile": "mobile",
+        "desktop": "desktop",
+        "tablet": "tablet",
+        "robot": "robot"
+    },
+    "redirect_cases": [
+        {
+            "id": "redirect-missing-key-404",
+            "input": {
+                "id": "redirect-missing-key-404",
+                "short_url": null,
+                "request": {
+                    "path": "/short/does-not-exist",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 404,
+                    "location": null
+                }
+            ],
+            "visit_count": 0,
+            "visits": [],
+            "events_dispatched": 0
+        },
+        {
+            "id": "redirect-basic-301",
+            "input": {
+                "id": "redirect-basic-301",
+                "short_url": {
+                    "destination_url": "https://example.com/target",
+                    "url_key": "basic301",
+                    "redirect_status_code": 301,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/basic301",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/target"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-custom-status-302",
+            "input": {
+                "id": "redirect-custom-status-302",
+                "short_url": {
+                    "destination_url": "https://example.com/temp",
+                    "url_key": "temp302",
+                    "redirect_status_code": 302,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/temp302",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 302,
+                    "location": "https://example.com/temp"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-before-activated-at-404",
+            "input": {
+                "id": "redirect-before-activated-at-404",
+                "short_url": {
+                    "destination_url": "https://example.com/future",
+                    "url_key": "notYet",
+                    "activated_at": "2026-06-15T12:01:00Z"
+                },
+                "request": {
+                    "path": "/short/notYet",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 404,
+                    "location": null
+                }
+            ],
+            "visit_count": 0,
+            "visits": [],
+            "events_dispatched": 0
+        },
+        {
+            "id": "redirect-after-deactivated-at-404",
+            "input": {
+                "id": "redirect-after-deactivated-at-404",
+                "short_url": {
+                    "destination_url": "https://example.com/expired",
+                    "url_key": "expired",
+                    "activated_at": "2026-06-15T11:58:00Z",
+                    "deactivated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/expired",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 404,
+                    "location": null
+                }
+            ],
+            "visit_count": 0,
+            "visits": [],
+            "events_dispatched": 0
+        },
+        {
+            "id": "redirect-before-deactivated-at-allowed",
+            "input": {
+                "id": "redirect-before-deactivated-at-allowed",
+                "short_url": {
+                    "destination_url": "https://example.com/active",
+                    "url_key": "stillActive",
+                    "redirect_status_code": 302,
+                    "activated_at": "2026-06-15T11:59:00Z",
+                    "deactivated_at": "2026-06-15T12:01:00Z"
+                },
+                "request": {
+                    "path": "/short/stillActive",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 302,
+                    "location": "https://example.com/active"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-single-use-first-then-404",
+            "input": {
+                "id": "redirect-single-use-first-then-404",
+                "short_url": {
+                    "destination_url": "https://example.com/secret",
+                    "url_key": "singleUse1",
+                    "single_use": true,
+                    "track_visits": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "repeat_request": true,
+                "request": {
+                    "path": "/short/singleUse1",
+                    "ip": "198.51.100.42"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/secret"
+                },
+                {
+                    "status": 404,
+                    "location": null
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "198.51.100.42",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-single-use-without-tracking-still-blocks-second",
+            "input": {
+                "id": "redirect-single-use-without-tracking-still-blocks-second",
+                "short_url": {
+                    "destination_url": "https://example.com/secret-untracked",
+                    "url_key": "singleUseNoTrack",
+                    "single_use": true,
+                    "track_visits": false,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "repeat_request": true,
+                "request": {
+                    "path": "/short/singleUseNoTrack",
+                    "ip": "198.51.100.42"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/secret-untracked"
+                },
+                {
+                    "status": 404,
+                    "location": null
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": null,
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-multi-use-allows-second",
+            "input": {
+                "id": "redirect-multi-use-allows-second",
+                "short_url": {
+                    "destination_url": "https://example.com/public",
+                    "url_key": "multiUse",
+                    "single_use": false,
+                    "track_visits": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "repeat_request": true,
+                "request": {
+                    "path": "/short/multiUse",
+                    "ip": "203.0.113.7"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/public"
+                },
+                {
+                    "status": 301,
+                    "location": "https://example.com/public"
+                }
+            ],
+            "visit_count": 2,
+            "visits": [
+                {
+                    "ip_address": "203.0.113.7",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                },
+                {
+                    "ip_address": "203.0.113.7",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 2
+        },
+        {
+            "id": "redirect-query-forward-disabled",
+            "input": {
+                "id": "redirect-query-forward-disabled",
+                "short_url": {
+                    "destination_url": "https://example.com/page?param1=abc",
+                    "url_key": "noFwd",
+                    "forward_query_params": false,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/noFwd?param1=test&param2=test2",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/page?param1=abc"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-query-forward-no-existing-query",
+            "input": {
+                "id": "redirect-query-forward-no-existing-query",
+                "short_url": {
+                    "destination_url": "https://example.com/page",
+                    "url_key": "fwdPlain",
+                    "forward_query_params": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/fwdPlain?param1=abc",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/page?param1=abc"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-query-forward-with-existing-query",
+            "input": {
+                "id": "redirect-query-forward-with-existing-query",
+                "short_url": {
+                    "destination_url": "https://example.com/page?param1=hello&param2=123",
+                    "url_key": "fwdMerge",
+                    "forward_query_params": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/fwdMerge?param3=abc",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/page?param1=hello&param2=123&param3=abc"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-query-forward-duplicate-param",
+            "input": {
+                "id": "redirect-query-forward-duplicate-param",
+                "short_url": {
+                    "destination_url": "https://example.com/page?param1=abc",
+                    "url_key": "fwdDup",
+                    "forward_query_params": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/fwdDup?param1=test&param2=test2",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/page?param1=abc&param1=test&param2=test2"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-query-forward-empty-request-query",
+            "input": {
+                "id": "redirect-query-forward-empty-request-query",
+                "short_url": {
+                    "destination_url": "https://example.com/page?param1=abc",
+                    "url_key": "fwdEmpty",
+                    "forward_query_params": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/fwdEmpty",
+                    "ip": "192.0.2.10"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/page?param1=abc"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "192.0.2.10",
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-tracking-disabled-nulls-all-fields",
+            "input": {
+                "id": "redirect-tracking-disabled-nulls-all-fields",
+                "short_url": {
+                    "destination_url": "https://example.com/untracked",
+                    "url_key": "untrackedAll",
+                    "track_visits": false,
+                    "track_ip_address": true,
+                    "track_operating_system": true,
+                    "track_operating_system_version": true,
+                    "track_browser": true,
+                    "track_browser_version": true,
+                    "track_referer_url": true,
+                    "track_device_type": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/untrackedAll",
+                    "ip": "192.0.2.10",
+                    "referer": "https://referrer.example.test/page",
+                    "user_agent": "Mozilla/5.0 (iPad; CPU OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/untracked"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": null,
+                    "operating_system": null,
+                    "operating_system_version": null,
+                    "browser": null,
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": null,
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-tracking-selective-fields-omits-ip",
+            "input": {
+                "id": "redirect-tracking-selective-fields-omits-ip",
+                "short_url": {
+                    "destination_url": "https://example.com/selective",
+                    "url_key": "selectiveNoIp",
+                    "track_visits": true,
+                    "track_ip_address": false,
+                    "track_operating_system": true,
+                    "track_operating_system_version": true,
+                    "track_browser": true,
+                    "track_browser_version": false,
+                    "track_referer_url": false,
+                    "track_device_type": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/selectiveNoIp",
+                    "ip": "192.0.2.10",
+                    "referer": "https://referrer.example.test/page",
+                    "user_agent": "Mozilla/5.0 (iPad; CPU OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/selective"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": null,
+                    "operating_system": "iOS",
+                    "operating_system_version": "17.4.1",
+                    "browser": "Safari",
+                    "browser_version": null,
+                    "referer_url": null,
+                    "device_type": "tablet",
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        },
+        {
+            "id": "redirect-tracking-all-fields-with-ip-and-referer",
+            "input": {
+                "id": "redirect-tracking-all-fields-with-ip-and-referer",
+                "short_url": {
+                    "destination_url": "https://example.com/full-track",
+                    "url_key": "fullTrack",
+                    "track_visits": true,
+                    "track_ip_address": true,
+                    "track_operating_system": true,
+                    "track_operating_system_version": true,
+                    "track_browser": true,
+                    "track_browser_version": true,
+                    "track_referer_url": true,
+                    "track_device_type": true,
+                    "activated_at": "2026-06-15T11:59:00Z"
+                },
+                "request": {
+                    "path": "/short/fullTrack",
+                    "ip": "2001:db8::1",
+                    "referer": "https://referrer.example.test/article",
+                    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:125.0) Gecko/20100101 Firefox/125.0"
+                }
+            },
+            "responses": [
+                {
+                    "status": 301,
+                    "location": "https://example.com/full-track"
+                }
+            ],
+            "visit_count": 1,
+            "visits": [
+                {
+                    "ip_address": "2001:db8::1",
+                    "operating_system": "OS X",
+                    "operating_system_version": null,
+                    "browser": "Firefox",
+                    "browser_version": "125.0",
+                    "referer_url": "https://referrer.example.test/article",
+                    "device_type": "desktop",
+                    "visited_at": "2026-06-15T12:00:00Z"
+                }
+            ],
+            "events_dispatched": 1
+        }
+    ],
+    "user_agent_cases": [
+        {
+            "id": "ua-firefox-macos-desktop",
+            "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:125.0) Gecko/20100101 Firefox/125.0",
+            "operating_system": "OS X",
+            "operating_system_version": null,
+            "browser": "Firefox",
+            "browser_version": "125.0",
+            "device_type": "desktop"
+        },
+        {
+            "id": "ua-safari-ipad-tablet",
+            "user_agent": "Mozilla/5.0 (iPad; CPU OS 17_4_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4.1 Mobile/15E148 Safari/604.1",
+            "operating_system": "iOS",
+            "operating_system_version": "17.4.1",
+            "browser": "Safari",
+            "browser_version": "17.4.1",
+            "device_type": "tablet"
+        },
+        {
+            "id": "ua-chrome-android-tablet",
+            "user_agent": "Mozilla/5.0 (Linux; Android 11; Nexus 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36",
+            "operating_system": "Android",
+            "operating_system_version": "11",
+            "browser": "Chrome",
+            "browser_version": "116",
+            "device_type": "tablet"
+        },
+        {
+            "id": "ua-safari-iphone-mobile",
+            "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+            "operating_system": "iOS",
+            "operating_system_version": "17.4",
+            "browser": "Safari",
+            "browser_version": "17.4",
+            "device_type": "mobile"
+        },
+        {
+            "id": "ua-googlebot-image-robot",
+            "user_agent": "Googlebot-Image/1.0",
+            "operating_system": null,
+            "operating_system_version": null,
+            "browser": "Googlebot Image",
+            "browser_version": "1.0",
+            "device_type": "robot"
+        },
+        {
+            "id": "ua-googlebot-desktop-robot",
+            "user_agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/W.X.Y.Z Safari/537.36",
+            "operating_system": null,
+            "operating_system_version": null,
+            "browser": "Googlebot",
+            "browser_version": "2.1",
+            "device_type": "robot"
+        },
+        {
+            "id": "ua-invalid-string",
+            "user_agent": "INVALID",
+            "operating_system": null,
+            "operating_system_version": null,
+            "browser": null,
+            "browser_version": null,
+            "device_type": null
+        },
+        {
+            "id": "ua-empty-null",
+            "user_agent": null,
+            "operating_system": null,
+            "operating_system_version": null,
+            "browser": null,
+            "browser_version": null,
+            "device_type": null
+        }
+    ]
+}

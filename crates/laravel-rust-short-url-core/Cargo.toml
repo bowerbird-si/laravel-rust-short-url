@@ -1,0 +1,27 @@
+[package]
+name = "laravel-rust-short-url-core"
+description = "Rust port of ashallendesign/short-url: framework-free short URL validation, key generation, query forwarding, and visit tracking core. Community package, not affiliated with Laravel."
+documentation = "https://docs.rs/laravel-rust-short-url-core"
+readme = "README.md"
+include = ["src/**", "README.md", "LICENSE", "NOTICE", "Cargo.toml"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+keywords = ["laravel", "short-url", "ashallendesign", "url-shortener"]
+categories = ["web-programming"]
+
+[dependencies]
+getrandom.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

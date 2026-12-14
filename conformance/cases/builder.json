@@ -1,0 +1,194 @@
+{
+  "frozen_now": "2026-06-15T12:00:00Z",
+  "app_url": "https://app.example.test",
+  "default_url": "https://short.example.test",
+  "prefix_cases": [
+    { "id": "prefix-default", "prefix": "/short" },
+    { "id": "prefix-bare", "prefix": "s" },
+    { "id": "prefix-leading-slash", "prefix": "/s" },
+    { "id": "prefix-trailing-slash", "prefix": "s/" },
+    { "id": "prefix-both-slashes", "prefix": "/s/" },
+    { "id": "prefix-nested", "prefix": "/go/links/" },
+    { "id": "prefix-null", "prefix": null },
+    { "id": "prefix-empty-string", "prefix": "" }
+  ],
+  "hashids_seed_cases": [
+    {
+      "id": "seed-123-default",
+      "seed": 123,
+      "salt": "AshAllenDesign\\ShortURL",
+      "key_length": 5,
+      "alphabet": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+    },
+    {
+      "id": "seed-1-default",
+      "seed": 1,
+      "salt": "AshAllenDesign\\ShortURL",
+      "key_length": 5,
+      "alphabet": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+    },
+    {
+      "id": "seed-999999-custom",
+      "seed": 999999,
+      "salt": "custom-test-salt",
+      "key_length": 8,
+      "alphabet": "abcdefghijkmnpqrstuvwxyz23456789"
+    }
+  ],
+  "builder_cases": [
+    {
+      "id": "builder-defaults-https-enforced",
+      "config": {},
+      "destination_url": "http://example.com/landing",
+      "url_key": "customKey"
+    },
+    {
+      "id": "builder-secure-false-keeps-http",
+      "config": { "enforce_https": true },
+      "destination_url": "http://example.com/landing",
+      "url_key": "httpOnly",
+      "secure": false
+    },
+    {
+      "id": "builder-config-enforce-https-false",
+      "config": { "enforce_https": false },
+      "destination_url": "http://example.com/landing",
+      "url_key": "cfgHttp"
+    },
+    {
+      "id": "builder-config-enforce-https-false-override-secure",
+      "config": { "enforce_https": false },
+      "destination_url": "http://example.com/landing",
+      "url_key": "overrideHttps",
+      "secure": true
+    },
+    {
+      "id": "builder-fallback-to-app-url",
+      "config": { "default_url": null },
+      "destination_url": "https://example.com/docs",
+      "url_key": "appUrlKey"
+    },
+    {
+      "id": "builder-custom-prefix",
+      "config": { "prefix": "/s" },
+      "destination_url": "https://example.com/docs",
+      "url_key": "shortPrefix"
+    },
+    {
+      "id": "builder-null-prefix",
+      "config": { "prefix": null },
+      "destination_url": "https://example.com/docs",
+      "url_key": "noPrefix"
+    },
+    {
+      "id": "builder-single-use-and-status-302",
+      "config": {},
+      "destination_url": "https://example.com/one-time",
+      "url_key": "once302",
+      "single_use": true,
+      "redirect_status_code": 302
+    },
+    {
+      "id": "builder-forward-query-params-override",
+      "config": { "forward_query_params": false },
+      "destination_url": "https://example.com/search",
+      "url_key": "fwdOn",
+      "forward_query_params": true
+    },
+    {
+      "id": "builder-tracking-overrides",
+      "config": {},
+      "destination_url": "https://example.com/tracked",
+      "url_key": "trackCustom",
+      "track_visits": false,
+      "track_ip_address": false,
+      "track_operating_system": true,
+      "track_operating_system_version": false,
+      "track_browser": true,
+      "track_browser_version": false,
+      "track_referer_url": false,
+      "track_device_type": true
+    },
+    {
+      "id": "builder-activate-and-deactivate-future",
+      "config": {},
+      "destination_url": "https://example.com/promo",
+      "url_key": "promoWindow",
+      "activate_at": "2026-06-15T13:00:00Z",
+      "deactivate_at": "2026-06-15T15:00:00Z"
+    },
+    {
+      "id": "builder-url-key-percent-encoded",
+      "config": {},
+      "destination_url": "https://example.com/space",
+      "url_key": "hello world"
+    },
+    {
+      "id": "builder-seed-precedence-url-key-wins",
+      "config": {},
+      "destination_url": "https://example.com/seed",
+      "generate_key_using": 111111,
+      "url_key": "explicitWins"
+    },
+    {
+      "id": "builder-generate-key-using-seed",
+      "config": {},
+      "destination_url": "https://example.com/seeded",
+      "generate_key_using": 123
+    },
+    {
+      "id": "builder-error-missing-destination",
+      "config": {},
+      "url_key": "missingDest"
+    },
+    {
+      "id": "builder-error-disallowed-scheme",
+      "config": {},
+      "destination_url": "javascript:alert(1)",
+      "url_key": "badScheme"
+    },
+    {
+      "id": "builder-error-invalid-status-code-200",
+      "config": {},
+      "destination_url": "https://example.com/bad-status",
+      "url_key": "badStatus200",
+      "redirect_status_code": 200
+    },
+    {
+      "id": "builder-error-invalid-status-code-negative",
+      "config": {},
+      "destination_url": "https://example.com/bad-status",
+      "url_key": "badStatusNeg",
+      "redirect_status_code": -100
+    },
+    {
+      "id": "builder-error-activate-in-past",
+      "config": {},
+      "destination_url": "https://example.com/past",
+      "url_key": "pastActivate",
+      "activate_at": "2026-06-15T11:00:00Z"
+    },
+    {
+      "id": "builder-error-deactivate-in-past",
+      "config": {},
+      "destination_url": "https://example.com/past",
+      "url_key": "pastDeactivate",
+      "deactivate_at": "2026-06-15T11:00:00Z"
+    },
+    {
+      "id": "builder-error-deactivate-before-activate",
+      "config": {},
+      "destination_url": "https://example.com/order",
+      "url_key": "badOrder",
+      "activate_at": "2026-06-15T14:00:00Z",
+      "deactivate_at": "2026-06-15T13:00:00Z"
+    },
+    {
+      "id": "builder-error-duplicate-url-key",
+      "config": {},
+      "existing_url_key": "dupKey",
+      "destination_url": "https://example.com/dup",
+      "url_key": "dupKey"
+    }
+  ]
+}

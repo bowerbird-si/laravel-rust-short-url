@@ -10,32 +10,524 @@ license = "MIT"
 url = "https://github.com/ash-jc-allen/short-url"
 
 [environment]
-# The normative PHP environment, pinned by digest. Fixtures generated elsewhere are not committed.
-image = "dunglas/frankenphp:1.13.1-php8.4-bookworm@sha256:433c1d21d37e256069cd65fbb475cc0d2f75240e49a20584712bbe155b033814"
-php = "8.4"
+image = "dunglas/frankenphp:1.13.1-php8.5-bookworm@sha256:0e36938ef0ec00d872c1cbadecf3fdcea15e445b9d86e0f2fc8ab07ed17686de"
+php = "8.5"
 
 [environment.packages]
+"ashallendesign/laravel-config-validator" = "v3.0.0"
 "ashallendesign/short-url" = "v8.6.0"
+"hashids/hashids" = "5.1.0"
+"laravel/framework" = "v13.46.0"
+"nesbot/carbon" = "3.15.2"
+"symfony/http-foundation" = "v8.2.1"
+"whichbrowser/parser" = "v2.2.0"
 
 [regenerate]
-setup = "install-php-extensions @composer >/dev/null"
+setup = "install-php-extensions pdo_sqlite @composer >/dev/null"
 command = "conformance/generate.sh"
 outputs = ["conformance/fixtures"]
 
 [fixtures]
-count = 0
+count = 85
 source = "self"
 
 [parity]
 level = "partial"
 verified = 2026-12-14
 
-# One row per upstream ability, all `planned` at first. Mark at least one row core = true.
-# A covered ability names specific tests or cases, for example:
-# tests = ["tests/limit.rs::multibyte_ellipsis", "conformance/cases/str.json#limit-multibyte"]
-# See the php-parity skill.
 [[ability]]
-id = "example"
-upstream = "Replace with the first ability of ashallendesign/short-url"
-status = "planned"
+id = "config.prefix"
+upstream = "short-url.prefix"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-prefix",
+]
+
+[[ability]]
+id = "config.default_url"
+upstream = "short-url.default_url"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-default-url",
+]
+
+[[ability]]
+id = "config.forward_query_params"
+upstream = "short-url.forward_query_params"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-forward-query-params",
+]
+
+[[ability]]
+id = "config.enforce_https"
+upstream = "short-url.enforce_https"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-enforce-https",
+]
+
+[[ability]]
+id = "config.key_length"
+upstream = "short-url.key_length"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-key-length",
+]
+
+[[ability]]
+id = "config.key_salt"
+upstream = "short-url.key_salt"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-key-salt",
+]
+
+[[ability]]
+id = "config.alphabet"
+upstream = "short-url.alphabet"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-alphabet",
+]
+
+[[ability]]
+id = "config.tracking.default_enabled"
+upstream = "short-url.tracking.default_enabled"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-default-enabled",
+]
+
+[[ability]]
+id = "config.tracking.fields"
+upstream = "short-url.tracking.fields"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_defaults",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-ip-address",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-operating-system",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-operating-system-version",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-browser",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-browser-version",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-referer-url",
+  "conformance/fixtures/config-defaults.json#config-default-tracking-device-type",
+]
+
+[[ability]]
+id = "config.validation"
+upstream = "Validation::validateConfig"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::config_validation",
+  "conformance/fixtures/config-validation.json#validation-valid-defaults",
+  "conformance/fixtures/config-validation.json#validation-key-length-minimum-three",
+  "conformance/fixtures/config-validation.json#validation-key-length-below-three",
+  "conformance/fixtures/config-validation.json#validation-key-salt-empty",
+  "conformance/fixtures/config-validation.json#validation-default-url-custom",
+  "conformance/fixtures/config-validation.json#validation-allowed-url-schemes-empty",
+]
+
+[[ability]]
+id = "builder.destination_url"
+upstream = "Builder::destinationUrl"
+status = "covered"
 core = true
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::rejects_unsafe_destinations_at_creation_and_redirect_time",
+  "conformance/fixtures/builder.json#builder-defaults-https-enforced",
+  "conformance/fixtures/builder.json#builder-error-missing-destination",
+  "conformance/fixtures/builder.json#builder-error-disallowed-scheme",
+]
+
+[[ability]]
+id = "builder.single_use"
+upstream = "Builder::singleUse"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-single-use-and-status-302",
+]
+
+[[ability]]
+id = "builder.secure"
+upstream = "Builder::secure"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::scheme_only_upgrade_and_root_spelling",
+  "conformance/fixtures/builder.json#builder-secure-false-keeps-http",
+  "conformance/fixtures/builder.json#builder-config-enforce-https-false-override-secure",
+]
+
+[[ability]]
+id = "builder.forward_query_params"
+upstream = "Builder::forwardQueryParams"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-forward-query-params-override",
+]
+
+[[ability]]
+id = "builder.track_visits"
+upstream = "Builder::trackVisits"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-tracking-overrides",
+]
+
+[[ability]]
+id = "builder.tracking_fields"
+upstream = "Builder::trackIPAddress, trackOperatingSystem, trackOperatingSystemVersion, trackBrowser, trackBrowserVersion, trackRefererURL, trackDeviceType"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-tracking-overrides",
+]
+
+[[ability]]
+id = "builder.url_key"
+upstream = "Builder::urlKey"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::key_encoding_and_status_boundaries",
+  "conformance/fixtures/builder.json#builder-url-key-percent-encoded",
+  "conformance/fixtures/builder.json#builder-seed-precedence-url-key-wins",
+]
+
+[[ability]]
+id = "builder.key_generator"
+upstream = "Builder::keyGenerator"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::builder_overrides_and_reset",
+  "conformance/fixtures/builder.json#builder-generate-key-using-seed",
+]
+
+[[ability]]
+id = "builder.redirect_status_code"
+upstream = "Builder::redirectStatusCode"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-single-use-and-status-302",
+  "conformance/fixtures/builder.json#builder-error-invalid-status-code-200",
+  "conformance/fixtures/builder.json#builder-error-invalid-status-code-negative",
+]
+
+[[ability]]
+id = "builder.activate_at"
+upstream = "Builder::activateAt"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-activate-and-deactivate-future",
+  "conformance/fixtures/builder.json#builder-error-activate-in-past",
+]
+
+[[ability]]
+id = "builder.deactivate_at"
+upstream = "Builder::deactivateAt"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-activate-and-deactivate-future",
+  "conformance/fixtures/builder.json#builder-error-deactivate-in-past",
+  "conformance/fixtures/builder.json#builder-error-deactivate-before-activate",
+]
+
+[[ability]]
+id = "builder.generate_key_using"
+upstream = "Builder::generateKeyUsing"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-generate-key-using-seed",
+  "conformance/fixtures/builder.json#builder-seed-precedence-url-key-wins",
+]
+
+[[ability]]
+id = "builder.before_create"
+upstream = "Builder::beforeCreate"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::callback_output_is_revalidated",
+  "conformance/fixtures/builder.json#builder-defaults-https-enforced",
+]
+
+[[ability]]
+id = "builder.to_attributes"
+upstream = "Builder::toArray and attribute preparation in Builder::make"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-defaults-https-enforced",
+]
+
+[[ability]]
+id = "builder.duplicate_key"
+upstream = "Builder::checkKeyDoesNotExist"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-error-duplicate-url-key",
+]
+
+[[ability]]
+id = "builder.reset_options"
+upstream = "Builder::resetOptions"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::builder_overrides_and_reset",
+  "conformance/fixtures/builder.json#builder-tracking-overrides",
+]
+
+[[ability]]
+id = "builder.conditionals"
+upstream = "Builder::when and unless"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "crates/laravel-rust-short-url-core/tests/security.rs::builder_overrides_and_reset",
+  "conformance/fixtures/builder.json#builder-forward-query-params-override",
+]
+
+[[ability]]
+id = "builder.prefix"
+upstream = "Builder::prefix"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::prefixes",
+  "conformance/fixtures/builder.json#prefix-default",
+  "conformance/fixtures/builder.json#prefix-nested",
+  "conformance/fixtures/builder.json#prefix-null",
+  "conformance/fixtures/builder.json#prefix-empty-string",
+]
+
+[[ability]]
+id = "builder.default_short_url"
+upstream = "Builder::buildDefaultShortUrl"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-fallback-to-app-url",
+  "conformance/fixtures/builder.json#builder-null-prefix",
+  "conformance/fixtures/builder.json#builder-custom-prefix",
+]
+
+[[ability]]
+id = "key_generator.seed"
+upstream = "KeyGenerator::generateKeyUsing with an explicit seed"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::hashids_seeds",
+  "conformance/fixtures/builder.json#seed-123-default",
+  "conformance/fixtures/builder.json#seed-1-default",
+  "conformance/fixtures/builder.json#seed-999999-custom",
+]
+
+[[ability]]
+id = "resolver.should_allow_access"
+upstream = "Resolver::shouldAllowAccess"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::resolver_rules",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-single-use-first-then-404",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-before-activated-at-404",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-after-deactivated-at-404",
+]
+
+[[ability]]
+id = "resolver.record_visit"
+upstream = "Resolver::recordVisit visit attributes"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::resolver_rules",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-tracking-disabled-nulls-all-fields",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-single-use-without-tracking-still-blocks-second",
+]
+
+[[ability]]
+id = "resolver.track_visit"
+upstream = "Resolver::trackVisit and guessDeviceType"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::resolver_rules",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-tracking-selective-fields-omits-ip",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-tracking-all-fields-with-ip-and-referer",
+]
+
+[[ability]]
+id = "controller.forward_query_params"
+upstream = "ShortURLController::forwardQueryParams"
+status = "covered"
+core = true
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::resolver_rules",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-query-forward-disabled",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-query-forward-with-existing-query",
+  "conformance/fixtures/resolver-and-redirect.json#redirect-query-forward-duplicate-param",
+]
+
+[[ability]]
+id = "user_agent.parse"
+upstream = "ParserPhpDriver user agent metadata"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::user_agent_cases",
+  "conformance/fixtures/resolver-and-redirect.json#ua-firefox-macos-desktop",
+  "conformance/fixtures/resolver-and-redirect.json#ua-safari-ipad-tablet",
+  "conformance/fixtures/resolver-and-redirect.json#ua-chrome-android-tablet",
+  "conformance/fixtures/resolver-and-redirect.json#ua-safari-iphone-mobile",
+  "conformance/fixtures/resolver-and-redirect.json#ua-googlebot-image-robot",
+  "conformance/fixtures/resolver-and-redirect.json#ua-googlebot-desktop-robot",
+  "conformance/fixtures/resolver-and-redirect.json#ua-invalid-string",
+  "conformance/fixtures/resolver-and-redirect.json#ua-empty-null",
+]
+
+[[ability]]
+id = "model.short_url.tracking_enabled"
+upstream = "ShortURL::trackingEnabled"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-defaults-https-enforced",
+  "conformance/fixtures/builder.json#builder-tracking-overrides",
+]
+
+[[ability]]
+id = "model.short_url.tracking_fields"
+upstream = "ShortURL::trackingFields"
+status = "covered"
+tests = [
+  "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
+  "conformance/fixtures/builder.json#builder-defaults-https-enforced",
+  "conformance/fixtures/builder.json#builder-tracking-overrides",
+]
+
+[[ability]]
+id = "config.connection"
+upstream = "short-url.connection"
+status = "planned"
+
+[[ability]]
+id = "config.middleware"
+upstream = "short-url.middleware and Builder::middleware"
+status = "planned"
+
+[[ability]]
+id = "config.disable_default_route"
+upstream = "short-url.disable_default_route"
+status = "planned"
+
+[[ability]]
+id = "config.validate_config"
+upstream = "short-url.validate_config startup integration"
+status = "planned"
+
+[[ability]]
+id = "config.user_agent_driver"
+upstream = "short-url.user_agent_driver"
+status = "planned"
+
+[[ability]]
+id = "config.url_key_generator"
+upstream = "short-url.url_key_generator"
+status = "planned"
+
+[[ability]]
+id = "builder.routes"
+upstream = "Builder::routes"
+status = "planned"
+
+[[ability]]
+id = "resolver.handle_visit"
+upstream = "Resolver::handleVisit"
+status = "planned"
+
+[[ability]]
+id = "resolver.event_dispatched"
+upstream = "ShortURLVisited dispatch"
+status = "planned"
+
+[[ability]]
+id = "controller.redirect"
+upstream = "ShortURLController::__invoke"
+status = "planned"
+
+[[ability]]
+id = "controller.disable_default_route"
+upstream = "ShortURLProvider conditional route registration"
+status = "planned"
+
+[[ability]]
+id = "controller.custom_prefix"
+upstream = "ShortURLController custom redirect route prefix"
+status = "planned"
+
+[[ability]]
+id = "model.short_url.find_by_key"
+upstream = "ShortURL::findByKey"
+status = "planned"
+
+[[ability]]
+id = "model.short_url.find_by_destination_url"
+upstream = "ShortURL::findByDestinationURL"
+status = "planned"
+
+[[ability]]
+id = "model.short_url.visits"
+upstream = "ShortURL::visits"
+status = "planned"
+
+[[ability]]
+id = "model.short_url_visit.short_url"
+upstream = "ShortURLVisit::shortURL"
+status = "planned"
+
+[[ability]]
+id = "database.migrations"
+upstream = "Migrations for short_urls and short_url_visits"
+status = "planned"
+
+[[ability]]
+id = "provider.registration"
+upstream = "ShortURLProvider registration, container bindings, and facade"
+status = "planned"
+
+[[ability]]
+id = "config.factories"
+upstream = "Eloquent factories for ShortURL and ShortURLVisit"
+status = "diverged"
+reason = "Applications can create typed Rust fixtures directly from the core record types."
+
+[[ability]]
+id = "config.allowed_url_schemes"
+upstream = "short-url.allowed_url_schemes"
+status = "diverged"
+reason = "The core allowlist supports only absolute HTTP and HTTPS destinations."
+
+[[ability]]
+id = "key_generator.default"
+upstream = "KeyGenerator::generateRandom and unseeded generateKeyUsing"
+status = "diverged"
+reason = "Unseeded keys use system entropy with bounded collision retries. Explicit seeds use Hashids."
