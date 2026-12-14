@@ -77,6 +77,11 @@ impl ShortUrlService {
         self.store.short_url_for_visit(visit).await
     }
 
+    /// Backfill `redeemed_at` for legacy or imported single-use links that already have visit rows.
+    pub async fn backfill_redeemed_at(&self) -> Result<u64, ShortUrlError> {
+        self.store.backfill_redeemed_at().await
+    }
+
     /// Read the configured route prefix as in PHP's `Builder::prefix`.
     pub fn prefix(&self) -> Option<String> {
         normalize_prefix(self.config.prefix.as_deref()).filter(|prefix| !prefix.is_empty())

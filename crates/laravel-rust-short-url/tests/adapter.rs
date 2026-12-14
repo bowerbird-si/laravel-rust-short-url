@@ -438,62 +438,66 @@ async fn migrations_register_and_enforce_schema() -> laravel::Result<()> {
             .query("PRAGMA table_info(short_url_visits)")
             .select()
             .await?;
-        let columns = |rows: Vec<Row>| -> laravel::Result<Vec<(String, Option<String>)>> {
+        let columns = |rows: Vec<Row>| -> laravel::Result<Vec<(String, String, Option<String>)>> {
             rows.into_iter()
-                .map(|row| Ok((row.try_get("name")?, row.try_get("dflt_value")?)))
+                .map(|row| {
+                    Ok((
+                        row.try_get("name")?,
+                        row.try_get("type")?,
+                        row.try_get("dflt_value")?,
+                    ))
+                })
                 .collect()
         };
-        let expected = |columns: &[(&str, Option<&str>)]| -> Vec<_> {
+        let expected = |columns: &[(&str, &str, Option<&str>)]| -> Vec<_> {
             columns
                 .iter()
-                .map(|(name, default)| (name.to_string(), default.map(str::to_owned)))
+                .map(|(name, ty, default)| (name.to_string(), (*ty).to_string(), default.map(str::to_owned)))
                 .collect()
         };
-        let public_url = &links[3];
-        assert_eq!(public_url.try_get::<String>("type")?, "TEXT");
         let redeemed = &links[17];
         assert_eq!(redeemed.try_get::<String>("name")?, "redeemed_at");
         assert_eq!(redeemed.try_get::<i64>("notnull")?, 0);
         assert_eq!(
             columns(links)?,
             expected(&[
-                ("id", None),
-                ("destination_url", None),
-                ("url_key", None),
-                ("default_short_url", None),
-                ("single_use", Some("0")),
-                ("forward_query_params", Some("0")),
-                ("track_visits", Some("1")),
-                ("redirect_status_code", Some("301")),
-                ("track_ip_address", Some("0")),
-                ("track_operating_system", Some("0")),
-                ("track_operating_system_version", Some("0")),
-                ("track_browser", Some("0")),
-                ("track_browser_version", Some("0")),
-                ("track_referer_url", Some("0")),
-                ("track_device_type", Some("0")),
-                ("activated_at", None),
-                ("deactivated_at", None),
-                ("redeemed_at", None),
-                ("created_at", None),
-                ("updated_at", None),
+                ("id", "INTEGER", None),
+                ("destination_url", "TEXT", None),
+                ("url_key", "varchar", None),
+                ("default_short_url", "TEXT", None),
+                ("single_use", "tinyint(1)", Some("0")),
+                ("forward_query_params", "tinyint(1)", Some("0")),
+                ("track_visits", "tinyint(1)", Some("1")),
+                ("redirect_status_code", "INTEGER", Some("301")),
+                ("track_ip_address", "tinyint(1)", Some("0")),
+                ("track_operating_system", "tinyint(1)", Some("0")),
+                ("track_operating_system_version", "tinyint(1)", Some("0")),
+                ("track_browser", "tinyint(1)", Some("0")),
+                ("track_browser_version", "tinyint(1)", Some("0")),
+                ("track_referer_url", "tinyint(1)", Some("0")),
+                ("track_device_type", "tinyint(1)", Some("0")),
+                ("activated_at", "datetime", None),
+                ("deactivated_at", "datetime", None),
+                ("redeemed_at", "datetime", None),
+                ("created_at", "datetime", None),
+                ("updated_at", "datetime", None),
             ])
         );
         assert_eq!(
             columns(visits)?,
             expected(&[
-                ("id", None),
-                ("short_url_id", None),
-                ("ip_address", None),
-                ("operating_system", None),
-                ("operating_system_version", None),
-                ("browser", None),
-                ("browser_version", None),
-                ("device_type", None),
-                ("referer_url", None),
-                ("visited_at", None),
-                ("created_at", None),
-                ("updated_at", None),
+                ("id", "INTEGER", None),
+                ("short_url_id", "INTEGER", None),
+                ("ip_address", "varchar", None),
+                ("operating_system", "varchar", None),
+                ("operating_system_version", "varchar", None),
+                ("browser", "varchar", None),
+                ("browser_version", "varchar", None),
+                ("device_type", "varchar", None),
+                ("referer_url", "TEXT", None),
+                ("visited_at", "datetime", None),
+                ("created_at", "datetime", None),
+                ("updated_at", "datetime", None),
             ])
         );
         let foreign_keys = connection
@@ -933,19 +937,74 @@ async fn legacy_visit_blocks_a_single_use_claim() -> laravel::Result<()> {
             .single_use(true)
             .make()
             .await?;
+        let visited_at =
+            laravel_rust_short_url::Timestamp::from_second(laravel::now().timestamp().as_second())?;
         db::table("short_url_visits")
-            .insert(values! { "short_url_id": link.id, "visited_at": laravel::now().timestamp() })
+            .insert(values! { "short_url_id": link.id, "visited_at": visited_at })
             .await?;
         let resolver = laravel::resolve::<ShortUrlResolver>().await?;
         assert!(matches!(
             resolver.handle_visit("legacy", &VisitRequest::default()).await,
             Err(ShortUrlError::SingleUseExhausted)
         ));
-        assert_eq!(service.find_by_key("legacy").await?, Some(link.clone()));
+        let healed = service
+            .find_by_key("legacy")
+            .await?
+            .ok_or_else(|| laravel::Error::msg("missing link"))?;
+        assert_eq!(healed.redeemed_at, Some(visited_at));
         assert_eq!(service.visits(&link).await?.len(), 1);
+        // Deleting visit history afterwards still keeps the single-use link exhausted.
+        db::table("short_url_visits").delete().await?;
+        assert!(matches!(
+            resolver.handle_visit("legacy", &VisitRequest::default()).await,
+            Err(ShortUrlError::SingleUseExhausted)
+        ));
         Ok(())
     })
     .await?;
+    assert!(events.recorded().is_empty());
+    Ok(())
+}
+
+#[tokio::test]
+async fn backfill_redeemed_at_preserves_exhaustion_after_visit_deletion() -> laravel::Result<()> {
+    let events = Visits::default();
+    let app = events
+        .register(app_builder(ShortUrlServiceProvider::new()))
+        .create();
+    migrate(&app).await;
+    let visited_at = app
+        .scope(async || -> laravel::Result<_> {
+            let service = service().await?;
+            let link = service
+                .builder()?
+                .destination_url(DESTINATION)
+                .url_key("imported-single")
+                .single_use(true)
+                .make()
+                .await?;
+            let visited_at =
+                laravel_rust_short_url::Timestamp::from_second(laravel::now().timestamp().as_second())?;
+            db::table("short_url_visits")
+                .insert(values! { "short_url_id": link.id, "visited_at": visited_at })
+                .await?;
+            // Backfill durable redeemed_at before retention cleanup removes visit history.
+            let updated = service.backfill_redeemed_at().await?;
+            assert_eq!(updated, 1);
+            let stored = service
+                .find_by_key("imported-single")
+                .await?
+                .ok_or_else(|| laravel::Error::msg("missing link"))?;
+            assert_eq!(stored.redeemed_at, Some(visited_at));
+            db::table("short_url_visits").delete().await?;
+            assert!(service.visits(&link).await?.is_empty());
+            Ok(visited_at)
+        })
+        .await?;
+    assert!(visited_at.as_second() > 0);
+    let response = get(&app, "/short/imported-single").await;
+    response.assert_status(404);
+    response.assert_header("cache-control", "private, no-store");
     assert!(events.recorded().is_empty());
     Ok(())
 }

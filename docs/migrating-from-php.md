@@ -83,7 +83,11 @@ pub async fn create_link() -> laravel::Result<ShortUrl> {
 | `controller.head_method` | Use GET to follow a link. HEAD returns `405 Method Not Allowed` without creating a visit or consuming a single-use link. |
 | `exceptions.contract` | Match typed, non-exhaustive `ShortUrlError` variants. |
 | `provider.publishing` | Register migrations with `ShortUrlServiceProvider` or `migrations()`. Configure `ShortUrlSettings` with `SHORT_URL_*` environment variables. |
-| `resolver.single_use_redemption` | Keep `short_urls.redeemed_at` when importing links or pruning visit history. A stored redemption timestamp keeps the link exhausted. |
+| `resolver.single_use_redemption` | Keep `short_urls.redeemed_at` when importing links or pruning visit history. Run `migrate` or `ShortUrlService::backfill_redeemed_at().await` after importing legacy rows so redeemed links stay exhausted. |
+| `config.validation` | Enforces HTTP(S)-only schemes, distinct URL-safe alphabet characters, worst-case encoded key length within 255 bytes, base URLs without queries or fragments, and a non-zero retry budget. |
+| `builder.url_key` | Rejects empty keys, control bytes, `/` or `\` separators, `.`/`..` segments, and encoded values over 255 bytes. |
+| `builder.before_create` | Revalidates callback output before saving and runs per attempt if automatic random key generation retries a collision. |
+| `resolver.track_visit` | Drops IP and User-Agent fields over 255 bytes (and Referer values over 2048 bytes) or containing control bytes so redirects still complete under strict SQL column limits. |
 
 ## Practical migration notes
 
@@ -92,5 +96,5 @@ pub async fn create_link() -> laravel::Result<ShortUrl> {
 - **Database feature selection:** The adapter enables `postgres` by default. For SQLite or MySQL, set `default-features = false` and enable `sqlite` or `mysql`.
 - **HTTPS upgrade scope:** When `enforce_https` or `secure(true)` is active, only the destination URL's own scheme is upgraded from `http` to `https`; `http://` text inside query parameters is left intact.
 - **Callbacks:** `to_attributes()` prepares attributes without invoking `before_create`. `make().await` invokes the callback and revalidates changes before saving.
-- **Existing schemas:** Ensure `default_short_url` is text and `redeemed_at` is a nullable timestamp before switching an existing database to the Rust adapter. Populate `redeemed_at` from existing visits for previously used single-use links before pruning that history.
+- **Existing schemas:** Ensure `default_short_url` is text and `redeemed_at` is a nullable timestamp before switching an existing database to the Rust adapter. The bundled migration `2026_12_14_000003_backfill_single_use_redeemed_at` and `ShortUrlService::backfill_redeemed_at().await` populate `redeemed_at` from existing visits before pruning visit history.
 - **Route identity:** Laravel for Rust identifies routes by handler function (`handle_redirect`) rather than PHP's string name `short-url.invoke`.

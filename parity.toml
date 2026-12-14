@@ -126,7 +126,8 @@ tests = [
 [[ability]]
 id = "config.validation"
 upstream = "Validation::validateConfig"
-status = "covered"
+status = "diverged"
+reason = "Enforces HTTP(S)-only allowed schemes, distinct URL-safe alphabet characters, worst-case encoded key length within 255 bytes, base URLs without queries or fragments, and a non-zero retry budget."
 tests = [
   "crates/laravel-rust-short-url-core/tests/conformance.rs::config_validation",
   "conformance/fixtures/config-validation.json#validation-valid-defaults",
@@ -202,7 +203,8 @@ tests = [
 [[ability]]
 id = "builder.url_key"
 upstream = "Builder::urlKey"
-status = "covered"
+status = "diverged"
+reason = "Rejects empty keys, keys whose form-encoded length exceeds 255 bytes, control bytes, path separators, and dot segments instead of encoding arbitrary path-breaking strings."
 core = true
 tests = [
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
@@ -268,7 +270,8 @@ tests = [
 [[ability]]
 id = "builder.before_create"
 upstream = "Builder::beforeCreate"
-status = "covered"
+status = "diverged"
+reason = "Revalidates callback edits before persistence and runs once per creation attempt when automatic random key generation retries a collision."
 tests = [
   "crates/laravel-rust-short-url-core/tests/conformance.rs::builder_attributes",
   "crates/laravel-rust-short-url-core/tests/security.rs::callback_output_is_revalidated",
@@ -376,7 +379,8 @@ tests = [
 [[ability]]
 id = "resolver.track_visit"
 upstream = "Resolver::trackVisit and guessDeviceType"
-status = "covered"
+status = "diverged"
+reason = "Discards visit metadata fields containing control bytes or exceeding schema bounds (255 bytes for IP and User-Agent fields, 2048 bytes for Referer) so redirects succeed under strict column limits."
 tests = [
   "crates/laravel-rust-short-url-core/tests/conformance.rs::resolver_rules",
   "conformance/fixtures/resolver-and-redirect.json#redirect-tracking-selective-fields-omits-ip",

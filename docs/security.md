@@ -30,7 +30,7 @@ See [`design/threat-model.md`](../design/threat-model.md) for the full threat mo
 ### Atomic single-use claiming and cache headers
 
 - Single-use redemption locks the parent link, samples the clock after acquiring the lock on each attempt, and checks the activation window. A conditional update sets `short_urls.redeemed_at` in the same transaction as the visit insert. The visit event runs after the transaction commits.
-- Deleting visit history leaves `redeemed_at` intact. For existing single-use links with a null redemption timestamp, an existing visit also blocks redemption. Backfill the timestamp for these links before pruning their history.
+- Deleting visit history leaves `redeemed_at` intact. For imported single-use links with a null redemption timestamp, an existing visit blocks redemption and heals `redeemed_at` on first access. Run the bundled migrations or call `ShortUrlService::backfill_redeemed_at().await` after importing legacy rows before pruning visit history.
 - Reusable links skip explicit parent-row locking and updates. The redirect handler sends `Cache-Control: private, no-store` on its own `404` responses and on successful single-use or expiring redirects.
 
 ### Visit tracking privacy and bounded input parsing

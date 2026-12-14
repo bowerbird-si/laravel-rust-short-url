@@ -151,6 +151,31 @@ impl ShortUrlStore {
             .map_err(store_error)
     }
 
+    /// Backfill `redeemed_at` for imported or legacy single-use links that already have visit rows.
+    ///
+    /// Call this after importing pre-existing rows (or let the bundled migrations run it) before
+    /// pruning `short_url_visits`, so redeemed single-use links remain exhausted.
+    pub async fn backfill_redeemed_at(&self) -> Result<u64, ShortUrlError> {
+        let connection = self.connection().map_err(store_error)?;
+        connection
+            .query(
+                "UPDATE short_urls \
+                 SET redeemed_at = ( \
+                     SELECT MIN(visited_at) FROM short_url_visits \
+                     WHERE short_url_visits.short_url_id = short_urls.id \
+                 ) \
+                 WHERE single_use = TRUE \
+                   AND redeemed_at IS NULL \
+                   AND EXISTS ( \
+                       SELECT 1 FROM short_url_visits \
+                       WHERE short_url_visits.short_url_id = short_urls.id \
+                   )",
+            )
+            .update()
+            .await
+            .map_err(store_error)
+    }
+
     /// Apply PHP's resolver access rules and atomically record the visit.
     ///
     /// The clock is sampled inside each attempt, after locking a single-use link. The
@@ -219,16 +244,27 @@ impl ShortUrlStore {
                     validate_redirect_destination(&short_url.destination_url)?
                 };
                 validate_redirect_status_code(i32::from(short_url.redirect_status_code))?;
-                let has_legacy_visit = short_url.single_use
-                    && short_url.redeemed_at.is_none()
-                    && visits(&connection)
+                let legacy_visit_at = if short_url.single_use && short_url.redeemed_at.is_none() {
+                    visits(&connection)
                         .filter(col("short_url_id").eq(short_url.id))
-                        .select(["id"])
+                        .order_by(col("visited_at").asc())
+                        .select(["visited_at"])
                         .lock_for_update()
-                        .first::<i64>()
+                        .first::<Timestamp>()
                         .await?
-                        .is_some();
-                check_access(&short_url, u64::from(has_legacy_visit), now)?;
+                } else {
+                    None
+                };
+                if let Some(visited_at) = legacy_visit_at {
+                    // Heal legacy single-use rows that have existing visit history before returning.
+                    links(&connection)
+                        .filter(col("id").eq(short_url.id))
+                        .filter(col("redeemed_at").is_null())
+                        .update(values! { "redeemed_at": visited_at })
+                        .await?;
+                    return Ok(Err(ShortUrlError::SingleUseExhausted));
+                }
+                check_access(&short_url, 0, now)?;
                 if short_url.single_use {
                     let claimed = links(&connection)
                         .filter(col("id").eq(short_url.id))
@@ -263,10 +299,10 @@ impl ShortUrlStore {
                     Ok(())
                 })
                 .await?;
-                Ok((short_url, short_url_visit, target))
+                Ok(Ok((short_url, short_url_visit, target)))
             })
             .await
-            .map_err(store_error)
+            .map_err(store_error)?
     }
 }
 
