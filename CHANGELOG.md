@@ -6,6 +6,12 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+Requires `laravel-rust` 0.3.
+
 ### Added
 
-- The package scaffold.
+- `laravel-rust-short-url-core`: framework-free destination URL validation (HTTP/HTTPS only), CSPRNG key generation with collision retries, deterministic Hashids seeding, safe query parameter forwarding with fragment preservation, visit tracking attribute builder with schema bounds, and bounded User-Agent parsing.
+- `laravel-rust-short-url`: Laravel for Rust 0.3 adapter with `ShortUrlServiceProvider`, `ShortUrlSettings` environment configuration, `ShortUrlService` and `ShortUrlMaker` fluent API, `ShortUrlStore` and `ShortUrlResolver` with durable atomic single-use redemption (`redeemed_at`) and legacy backfill support, `ShortUrlVisited` after-commit event, `handle_redirect` route handler with `Cache-Control: private, no-store` on 404s and single-use/expiring redirects, and three bundled database migrations (`short_urls`, `short_url_visits`, and `redeemed_at` backfill).
+- PHP parity oracle and 85 deterministic fixtures generated from `ashallendesign/short-url` v8.6.0 (`22f4df630f3bb47ada8ba608455afeac849f7fb7`), threat model (`design/threat-model.md`), four libFuzzer targets with seed corpora, and full documentation in `docs/`.

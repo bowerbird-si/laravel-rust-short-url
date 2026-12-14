@@ -14,7 +14,7 @@ Install `laravel-rust-short-url`, register the service provider, run the bundled
 For PostgreSQL:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-short-url laravel-rust-short-url
+cargo add laravel-rust-short-url@0.1
 ```
 
 For SQLite or MySQL, disable default features and enable your driver feature:
@@ -22,13 +22,13 @@ For SQLite or MySQL, disable default features and enable your driver feature:
 ```toml
 [dependencies]
 laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
-laravel-rust-short-url = { git = "https://github.com/bowerbird-si/laravel-rust-short-url", default-features = false, features = ["sqlite"] }
+laravel-rust-short-url = { version = "0.1", default-features = false, features = ["sqlite"] }
 ```
 
 To use only the framework-free validation, key generation, query forwarding, and User-Agent parsing logic without Laravel for Rust:
 
 ```shellscript
-cargo add --git https://github.com/bowerbird-si/laravel-rust-short-url laravel-rust-short-url-core
+cargo add laravel-rust-short-url-core@0.1
 ```
 
 ## Register the provider and migrate
