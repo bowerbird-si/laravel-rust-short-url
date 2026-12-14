@@ -34,7 +34,7 @@ fn string<'a>(value: &'a Value, case: &str) -> &'a str {
 struct BuilderFixture {
     app_url: String,
     default_url: String,
-    frozen_now: framework_jiff::Timestamp,
+    frozen_now: jiff::Timestamp,
     builder_cases: Vec<BuilderCase>,
 }
 
@@ -193,7 +193,7 @@ async fn builder_cases_persist_through_laravel() {
 
 #[derive(Deserialize)]
 struct RedirectFixture {
-    frozen_now: framework_jiff::Timestamp,
+    frozen_now: jiff::Timestamp,
     redirect_cases: Vec<RedirectCase>,
 }
 
@@ -276,7 +276,7 @@ async fn redirects_match_php_with_database_and_events() {
                         Value::String(time)
                             if matches!(field.as_str(), "activated_at" | "deactivated_at") =>
                         {
-                            values.set(field, require(time.parse::<framework_jiff::Timestamp>(), id))
+                            values.set(field, require(time.parse::<jiff::Timestamp>(), id))
                         }
                         Value::String(text) => values.set(field, text.clone()),
                         Value::Number(number) => values.set(field, number.as_i64()),

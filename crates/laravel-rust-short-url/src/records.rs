@@ -1,22 +1,12 @@
-use framework_jiff::Timestamp as DbTimestamp;
 use laravel::db::{FromRow, Row, Values, values};
 
 use crate::{NewShortUrl, NewShortUrlVisit, ShortUrl, ShortUrlError, ShortUrlVisit, Timestamp};
 
 pub(crate) fn now() -> laravel::Result<Timestamp> {
-    from_database_time(laravel::now().timestamp())
-}
-
-fn from_database_time(time: DbTimestamp) -> laravel::Result<Timestamp> {
-    Ok(Timestamp::from_nanosecond(time.as_nanosecond())?)
-}
-
-fn to_database_time(time: Timestamp) -> laravel::Result<DbTimestamp> {
-    Ok(DbTimestamp::from_nanosecond(time.as_nanosecond())?)
+    Ok(laravel::now().timestamp())
 }
 
 pub(crate) fn url_values(link: &NewShortUrl, now: Timestamp) -> laravel::Result<Values> {
-    let now = to_database_time(now)?;
     Ok(values! {
         "destination_url": link.destination_url.clone(),
         "url_key": link.url_key.clone(),
@@ -32,15 +22,15 @@ pub(crate) fn url_values(link: &NewShortUrl, now: Timestamp) -> laravel::Result<
         "track_browser_version": link.track_browser_version,
         "track_referer_url": link.track_referer_url,
         "track_device_type": link.track_device_type,
-        "activated_at": to_database_time(link.activated_at)?,
-        "deactivated_at": link.deactivated_at.map(to_database_time).transpose()?,
+        "activated_at": link.activated_at,
+        "deactivated_at": link.deactivated_at,
         "created_at": now,
         "updated_at": now,
     })
 }
 
 pub(crate) fn visit_values(visit: &NewShortUrlVisit) -> laravel::Result<Values> {
-    let visited_at = to_database_time(visit.visited_at)?;
+    let visited_at = visit.visited_at;
     Ok(values! {
         "short_url_id": visit.short_url_id,
         "ip_address": visit.ip_address.clone(),
@@ -94,7 +84,7 @@ pub(crate) struct VisitRow(pub ShortUrlVisit);
 
 impl FromRow for VisitRow {
     fn from_row(row: &Row) -> laravel::Result<Self> {
-        let visited_at = from_database_time(row.try_get("visited_at")?)?;
+        let visited_at: Timestamp = row.try_get("visited_at")?;
         let created_at = optional_time(row, "created_at")?.unwrap_or(visited_at);
         let device_type: Option<String> = row.try_get("device_type")?;
         Ok(Self(ShortUrlVisit {
@@ -115,7 +105,5 @@ impl FromRow for VisitRow {
 }
 
 fn optional_time(row: &Row, column: &str) -> laravel::Result<Option<Timestamp>> {
-    row.try_get::<Option<DbTimestamp>>(column)?
-        .map(from_database_time)
-        .transpose()
+    row.try_get::<Option<Timestamp>>(column)
 }

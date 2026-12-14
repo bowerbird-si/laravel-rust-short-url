@@ -2198,7 +2198,7 @@ name = "laravel-rust-short-url-core"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.4.4",
- "jiff 0.2.46",
+ "jiff 1.1.1",
  "serde_json",
  "thiserror",
  "url",

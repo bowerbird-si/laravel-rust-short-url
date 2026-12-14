@@ -18,7 +18,7 @@ Add the adapter with the feature for your database.
 ```toml
 [dependencies]
 laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
-laravel-rust-short-url = { git = "https://github.com/bowerbird-si/laravel-rust-short-url", features = ["sqlite"] }
+laravel-rust-short-url = { git = "https://github.com/bowerbird-si/laravel-rust-short-url", default-features = false, features = ["sqlite"] }
 ```
 
 Register the provider and run your application's `migrate` command. Call `create_link` from a
@@ -90,7 +90,7 @@ See the [guide](https://github.com/bowerbird-si/laravel-rust-short-url/blob/main
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-34 tests · 85 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
+39 tests · 85 PHP fixtures · 3 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

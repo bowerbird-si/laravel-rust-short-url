@@ -1,30 +1,81 @@
 # Getting started
 
-This page shows how to add laravel-rust-short-url to a project and where to go from there.
+Install `laravel-rust-short-url`, register the service provider, run the bundled migrations, and create your first redirect link in a Laravel for Rust 0.3 application.
 
-Add the crate:
+## Prerequisites
+
+- Rust 1.99 or newer (edition 2024).
+- A `laravel-rust` 0.3 application with PostgreSQL, MySQL, or SQLite configured.
+
+## Installation
+
+`laravel-rust-short-url` enables the `postgres` database feature by default because `laravel-rust` 0.3 requires a database driver feature at compile time.
+
+For PostgreSQL:
+
+```shellscript
+cargo add --git https://github.com/bowerbird-si/laravel-rust-short-url laravel-rust-short-url
+```
+
+For SQLite or MySQL, disable default features and enable your driver feature:
 
 ```toml
 [dependencies]
-laravel-rust-short-url = { git = "https://github.com/bowerbird-si/laravel-rust-short-url", features = ["sqlite"] }
+laravel-rust = { version = "0.3", default-features = false, features = ["database-sqlite"] }
+laravel-rust-short-url = { git = "https://github.com/bowerbird-si/laravel-rust-short-url", default-features = false, features = ["sqlite"] }
 ```
 
-Then follow the quick start in the [README](https://github.com/bowerbird-si/laravel-rust-short-url#quick-start).
+To use only the framework-free validation, key generation, query forwarding, and User-Agent parsing logic without Laravel for Rust:
 
-## Database and routes
+```shellscript
+cargo add --git https://github.com/bowerbird-si/laravel-rust-short-url laravel-rust-short-url-core
+```
 
-Enable `sqlite`, `postgres`, or `mysql` on the adapter for your application's database driver.
-Laravel for Rust 0.3 requires at least one driver feature when building the database layer.
-See [laravel/rust-framework#419](https://github.com/laravel/rust-framework/pull/419).
+## Register the provider and migrate
 
-Run your application's `migrate` command after registering `ShortUrlServiceProvider`. With
-`SHORT_URL_CONNECTION=links`, run `migrate --database=links` to install the tables on that named
-connection. Set `SHORT_URL_MIGRATIONS=false` or call `without_migrations()` to manage migration
-registration yourself.
+Add `ShortUrlServiceProvider` to your application. By default it loads `SHORT_URL_*` environment variables, registers the bundled `short_urls` and `short_url_visits` migrations, mounts `GET /short/{shortURLKey}`, and registers `ShortUrlService`, `ShortUrlStore`, and `ShortUrlResolver` in the container.
 
-The handler mounts at `/short/{shortURLKey}` by default. Set `SHORT_URL_PREFIX=/s` to use
-`/s/{shortURLKey}`, or set it to `/` or `none` to route from the root. Laravel treats a blank
-environment value as unset. To mount a route yourself, set `SHORT_URL_DISABLE_DEFAULT_ROUTE=true`
-and register `handle_redirect` on a route with `shortURLKey` as its final path parameter.
+```rust
+use laravel::foundation::Application;
+use laravel_rust_short_url::ShortUrlServiceProvider;
 
-Use `with_middleware` to attach Laravel middleware when registering the provider.
+fn configure_app() -> laravel::foundation::ApplicationBuilder {
+    Application::configure().with_providers(|providers| {
+        providers.add(ShortUrlServiceProvider::new());
+    })
+}
+```
+
+Run your application's `migrate` command to create the `short_urls` and `short_url_visits` tables.
+
+## Create and visit a short URL
+
+Resolve `ShortUrlService` from the container inside a route handler, command, or job, build a link, and return its `default_short_url`:
+
+```rust
+use laravel::container;
+use laravel_rust_short_url::{ShortUrl, ShortUrlService, Timestamp};
+
+pub async fn create_link(expires_at: Timestamp) -> laravel::Result<ShortUrl> {
+    let short_urls = container::resolve::<ShortUrlService>().await?;
+    let link = short_urls
+        .builder()?
+        .destination_url("https://example.com/guide")
+        .single_use(true)
+        .deactivate_at(expires_at)
+        .forward_query_params(true)
+        .track_visits(true)
+        .track_ip_address(false)
+        .make()
+        .await?;
+    Ok(link)
+}
+```
+
+When a visitor requests `GET /short/<url_key>`, `handle_redirect` verifies the activation window and single-use state, records a row in `short_url_visits`, dispatches `ShortUrlVisited` after the database transaction commits, and returns an HTTP redirect to the validated destination URL.
+
+## Next
+
+- Read [Configuration](configuration.md) to adjust prefixes, tracking defaults, and custom drivers.
+- Read the [Cookbook](cookbook.md) for complete recipes including events, custom routes, and core-only usage.
+- Read [Security](security.md) before exposing link creation or visit logs to end users.

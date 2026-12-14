@@ -30,7 +30,7 @@ sqlite = ["laravel-rust/database-sqlite"]
 [dependencies]
 laravel-rust = { workspace = true, features = ["database"] }
 laravel-rust-short-url-core.workspace = true
-framework-jiff = { package = "jiff", version = "1" }
+jiff.workspace = true
 
 [dev-dependencies]
 laravel-rust = { workspace = true, features = ["database-sqlite"] }
