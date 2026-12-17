@@ -4,7 +4,7 @@ members = ["crates/*"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -19,8 +19,8 @@ serde_json = "1.0.157"
 thiserror = "2"
 url = "2.5"
 
-laravel-rust = { version = "0.3", default-features = false }
-laravel-rust-short-url-core = { version = "0.1.0", path = "crates/laravel-rust-short-url-core" }
+laravel-rust = { version = "0.4", default-features = false }
+laravel-rust-short-url-core = { version = "0.2.0", path = "crates/laravel-rust-short-url-core" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

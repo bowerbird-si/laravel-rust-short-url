@@ -1,5 +1,5 @@
 tagline = "Rust port of ashallendesign/short-url: short URLs with redirects, visit tracking, and query forwarding."
-lead = "Create and resolve shortened URLs in Laravel for Rust 0.3 with validated HTTP(S) destinations, CSPRNG keys with collision retries, atomic single-use and expiring links, configurable visit tracking (enabled by default, with global and per-field switches), and safe query forwarding. Verified against 85 PHP-generated fixtures."
+lead = "Create and resolve shortened URLs in Laravel for Rust 0.4 with validated HTTP(S) destinations, CSPRNG keys with collision retries, atomic single-use and expiring links, configurable visit tracking (enabled by default, with global and per-field switches), and safe query forwarding. Verified against 85 PHP-generated fixtures."
 install = "cargo add laravel-rust-short-url@0.1"
 
 [[feature]]
