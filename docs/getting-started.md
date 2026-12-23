@@ -1,34 +1,34 @@
 # Getting started
 
-Install `laravel-rust-short-url`, register the service provider, run the bundled migrations, and create your first redirect link in a Laravel for Rust 0.4 application.
+Install `laravel-rust-short-url`, register the service provider, run the bundled migrations, and create your first redirect link in a Laravel for Rust 0.5 application.
 
 ## Prerequisites
 
 - Rust 1.99 or newer (edition 2024).
-- A `laravel-rust` 0.4 application with PostgreSQL, MySQL, or SQLite configured.
+- A `laravel-rust` 0.5 application with PostgreSQL, MySQL, or SQLite configured.
 
 ## Installation
 
-`laravel-rust-short-url` enables the `postgres` database feature by default because `laravel-rust` 0.4 requires a database driver feature at compile time.
+`laravel-rust-short-url` enables the `postgres` database feature by default because `laravel-rust` 0.5 requires a database driver feature at compile time.
 
 For PostgreSQL:
 
 ```shellscript
-cargo add laravel-rust-short-url@0.1
+cargo add laravel-rust-short-url@0.3
 ```
 
 For SQLite or MySQL, disable default features and enable your driver feature:
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite"] }
-laravel-rust-short-url = { version = "0.2", default-features = false, features = ["sqlite"] }
+laravel-rust = { version = "0.5", default-features = false, features = ["database-sqlite"] }
+laravel-rust-short-url = { version = "0.3", default-features = false, features = ["sqlite"] }
 ```
 
 To use only the framework-free validation, key generation, query forwarding, and User-Agent parsing logic without Laravel for Rust:
 
 ```shellscript
-cargo add laravel-rust-short-url-core@0.1
+cargo add laravel-rust-short-url-core@0.3
 ```
 
 ## Register the provider and migrate
