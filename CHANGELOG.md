@@ -6,6 +6,34 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+Requires `laravel-rust` 0.7 (was 0.5).
+
+### Changed
+
+- **Breaking:** requires `laravel-rust` 0.7 (was 0.5).
+
+### Migration from 0.3
+Update your dependencies in `Cargo.toml`.
+Before:
+
+```toml
+[dependencies]
+laravel-rust = { version = "0.5", default-features = false, features = ["database-sqlite"] }
+laravel-rust-short-url = { version = "0.3", default-features = false, features = ["sqlite"] }
+```
+
+After:
+
+```toml
+[dependencies]
+laravel-rust = { version = "0.7", default-features = false, features = ["database-sqlite"] }
+laravel-rust-short-url = { version = "0.4", default-features = false, features = ["sqlite"] }
+```
+
+If you use only `laravel-rust-short-url-core`, update it to `"0.4"`. The core crate remains independent of Laravel.
+
 ## [0.3.0] - 2026-12-23
 
 Requires `laravel-rust` 0.5 (was 0.4).
